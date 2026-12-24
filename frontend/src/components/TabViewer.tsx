@@ -31,6 +31,35 @@ export function useOpenTab() {
   };
 }
 
+// Stops the screen turning off. Browsers offer this only over HTTPS or on localhost.
+function useScreenAwake() {
+  useEffect(() => {
+    if (!('wakeLock' in navigator)) return;
+    let done = false;
+    let lock: WakeLockSentinel | undefined;
+
+    async function request() {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const granted = await navigator.wakeLock.request('screen');
+        if (done) granted.release();
+        else lock = granted;
+      } catch {
+        // Refused, for example in battery saver mode. The tab is still readable.
+      }
+    }
+
+    request();
+    // The browser drops the lock whenever the page is hidden
+    document.addEventListener('visibilitychange', request);
+    return () => {
+      done = true;
+      document.removeEventListener('visibilitychange', request);
+      lock?.release();
+    };
+  }, []);
+}
+
 export function tabDetails(tab: Tab): string {
   return [tab.tuning, tab.capo ? `Capo ${tab.capo}` : null, tab.notes].filter(Boolean).join(' · ');
 }
@@ -47,6 +76,7 @@ export default function TabViewer({ tab, songTitle, elapsed, onClose }: TabViewe
   const closeRef = useRef<HTMLButtonElement>(null);
   const details = tabDetails(tab);
 
+  useScreenAwake();
   useEffect(() => { closeRef.current?.focus(); }, []);
 
   function resize(step: number) {

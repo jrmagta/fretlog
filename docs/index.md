@@ -57,6 +57,7 @@ Fretlog is then available to devices on your tailnet at `https://<machine>.<tail
 - Adding a song opens its page, where tabs are added; select a song in the library to come back to it
 - During practice, a song without tabs has a link to add one, and the timer keeps running
 - Text tabs open full screen with adjustable text size, and long lines scroll sideways so the strings stay aligned
+- The screen stays on while a text tab is open; browsers allow this only over HTTPS or on `localhost`
 
 ## Stack
 

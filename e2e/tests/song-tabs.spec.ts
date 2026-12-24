@@ -94,3 +94,29 @@ test('add the first tab during practice without losing the timer', async ({ page
   await expect(page.getByRole('button', { name: 'End Session' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Intro' })).toBeVisible();
 });
+
+test('keep the screen awake while a tab is open', async ({ page, context }) => {
+  await context.grantPermissions(['screen-wake-lock']); // headless Chromium refuses it by default
+  await page.addInitScript(() => {
+    const locks: WakeLockSentinel[] = [];
+    Object.assign(window, { locks });
+    const request = navigator.wakeLock.request.bind(navigator.wakeLock);
+    navigator.wakeLock.request = async type => {
+      const lock = await request(type);
+      locks.push(lock);
+      return lock;
+    };
+  });
+  const held = () => page.evaluate(
+    () => (window as unknown as { locks: WakeLockSentinel[] }).locks.filter(l => !l.released).length
+  );
+
+  const song = await createSong({ title: 'Practice Piece' });
+  await createTab(song.id, { name: 'Intro', content: TAB });
+  await page.goto(`/songs/${song.id}`);
+  await page.getByRole('button', { name: /^Intro/ }).click();
+  await expect.poll(held).toBe(1);
+
+  await page.getByRole('button', { name: 'Close tab' }).click();
+  await expect.poll(held).toBe(0);
+});
