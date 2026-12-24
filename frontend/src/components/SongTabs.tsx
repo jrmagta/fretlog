@@ -24,7 +24,12 @@ export default function SongTabs({ song, elapsed }: { song: Song; elapsed: strin
     <div className="song-tabs">
       <Link to={`/songs/${song.id}`} className="song-tabs-title">{song.title}</Link>
       {failed && <span className="song-tabs-empty">Couldn't load tabs</span>}
-      {tabs?.length === 0 && <span className="song-tabs-empty">No tabs yet</span>}
+      {tabs?.length === 0 && (
+        <span className="song-tabs-empty">
+          No tabs yet{' '}
+          <Link to={`/songs/${song.id}`} state={{ addTab: true }} className="song-tabs-add">+ Add tab</Link>
+        </span>
+      )}
       {tabs && tabs.length > 0 && (
         <div className="song-tabs-list">
           {tabs.map(tab => tab.url ? (

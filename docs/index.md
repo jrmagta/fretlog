@@ -54,7 +54,8 @@ Fretlog is then available to devices on your tailnet at `https://<machine>.<tail
 **Guitar tabs**
 
 - Attach any number of tabs to a song, as pasted text or a link, with optional tuning, capo and notes
-- Select a song in the library to see its tabs
+- Adding a song opens its page, where tabs are added; select a song in the library to come back to it
+- During practice, a song without tabs has a link to add one, and the timer keeps running
 - Text tabs open full screen with adjustable text size, and long lines scroll sideways so the strings stay aligned
 
 ## Stack

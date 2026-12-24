@@ -461,6 +461,13 @@ describe('practising with tabs', () => {
     expect(sessionsApi.attachSong).toHaveBeenCalledWith(99, 7);
   });
 
+  it('links to the song page when the song has no tabs', async () => {
+    vi.mocked(tabsApi.list).mockResolvedValue([]);
+    renderDashboard();
+    await startWithSong();
+    expect(await screen.findByRole('link', { name: '+ Add tab' })).toHaveAttribute('href', '/songs/7');
+  });
+
   it('says so when tabs cannot be loaded', async () => {
     vi.mocked(tabsApi.list).mockRejectedValue(new Error('offline'));
     renderDashboard();

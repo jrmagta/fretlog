@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { songsApi } from '../api/songs';
 import { tabsApi } from '../api/tabs';
 import type { Song as SongType, Tab, TabInput } from '../api/types';
@@ -14,7 +14,9 @@ export default function Song() {
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [error, setError] = useState('');
 
-  const [editing, setEditing] = useState<number | 'new' | null>(null);
+  // The dashboard's "+ Add tab" link asks for the form to be open on arrival
+  const addTab = Boolean(useLocation().state?.addTab);
+  const [editing, setEditing] = useState<number | 'new' | null>(addTab ? 'new' : null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
 

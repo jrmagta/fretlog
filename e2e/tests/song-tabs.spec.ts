@@ -14,9 +14,14 @@ test.beforeEach(async () => {
   await resetDb();
 });
 
-test('add a tab to a song from the library and read it', async ({ page }) => {
-  await createSong({ title: 'Practice Piece' });
+test('add a song and a tab from the library and read it', async ({ page }) => {
   await page.goto('/songs');
+  await page.getByRole('button', { name: '+ Add song' }).click();
+  await page.getByPlaceholder('Song title').fill('Practice Piece');
+  await page.getByRole('button', { name: 'Add song', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Practice Piece' })).toBeVisible();
+
+  await page.getByRole('link', { name: '← Songs' }).click();
   await page.getByRole('link', { name: 'Practice Piece' }).click();
 
   await page.getByRole('button', { name: '+ Add tab' }).click();
@@ -70,4 +75,22 @@ test('read a tab while the timer runs, reload, and save the session with its son
   await page.goto('/sessions');
   await page.getByRole('article').first().click();
   await expect(page.getByText('Practice Piece')).toBeVisible();
+});
+
+test('add the first tab during practice without losing the timer', async ({ page }) => {
+  await createSong({ title: 'Practice Piece' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start Practice' }).click();
+  await page.getByPlaceholder('Pick a song').click();
+  await page.getByRole('option', { name: 'Practice Piece' }).click();
+  await page.getByRole('link', { name: '+ Add tab' }).click();
+
+  await page.getByLabel('Name').fill('Intro');
+  await page.getByLabel('Tab', { exact: true }).fill(TAB);
+  await page.getByRole('button', { name: 'Save tab' }).click();
+  await expect(page.getByRole('button', { name: /^Intro/ })).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'End Session' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Intro' })).toBeVisible();
 });

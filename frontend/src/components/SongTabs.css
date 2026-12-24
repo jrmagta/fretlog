@@ -26,6 +26,14 @@
   color: var(--on-surface-variant);
 }
 
+.song-tabs-add {
+  display: inline-block;
+  padding: 0.625rem 0.75rem;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .song-tabs-list {
   display: flex;
   flex-wrap: wrap;
