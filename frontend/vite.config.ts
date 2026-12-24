@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react';
 
 const apiTarget = process.env.VITE_API_TARGET ?? 'http://backend:3000';
 
+// Tests run ahead of UTC so that using the UTC date instead of the local one fails.
+if (process.env.VITEST) process.env.TZ = 'Australia/Sydney';
+
 export default defineConfig({
   plugins: [react()],
   test: {
@@ -17,7 +20,7 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
-    allowedHosts: ['jr-pc1.jrmagta.home', 'jr-pc2.jrmagta.home'],
+    allowedHosts: ['jr-pc1.jrmagta.home', 'jr-pc2.jrmagta.home', '.ts.net'],
     proxy: {
       '/api': {
         target: apiTarget,

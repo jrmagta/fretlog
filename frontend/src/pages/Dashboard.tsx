@@ -4,7 +4,7 @@ import { sessionsApi } from '../api/sessions';
 import { songsApi } from '../api/songs';
 import { techniquesApi } from '../api/techniques';
 import type { Session, Stats, Song, Technique } from '../api/types';
-import { parseDateStrip, formatMinutes, formatElapsed } from '../utils/dates';
+import { localDate, parseDateStrip, formatMinutes, formatElapsed } from '../utils/dates';
 import LibraryPicker from '../components/LibraryPicker';
 import './Dashboard.css';
 
@@ -34,7 +34,7 @@ export default function Dashboard() {
   const [overlaySaving, setOverlaySaving] = useState(false);
 
   // Quick log
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDate();
   const [form, setForm] = useState({
     date: today,
     duration_minutes: '',
@@ -56,7 +56,7 @@ export default function Dashboard() {
   async function loadData() {
     try {
       const [statsData, sessionsData, songsData, techniquesData] = await Promise.all([
-        sessionsApi.stats(),
+        sessionsApi.stats(localDate()),
         sessionsApi.list(5, 0),
         songsApi.list(),
         techniquesApi.list(),
@@ -105,7 +105,7 @@ export default function Dashboard() {
     setTimerActive(false);
 
     const duration = Math.max(1, Math.round(elapsed / 60));
-    const date = startTimeRef.current!.toISOString().split('T')[0];
+    const date = localDate(startTimeRef.current!);
 
     setOverlayDuration(duration);
     setOverlayDate(date);

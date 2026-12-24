@@ -1,5 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { parseDateStrip, formatMinutes, formatElapsed } from './dates';
+import { localDate, parseDateStrip, formatMinutes, formatElapsed } from './dates';
+
+describe('localDate', () => {
+  it('uses the local day when UTC is still on the previous day', () => {
+    expect(localDate(new Date('2026-12-23T21:30:00Z'))).toBe('2026-12-24');
+  });
+
+  it('pads single-digit months and days', () => {
+    expect(localDate(new Date(2026, 0, 3, 12))).toBe('2026-01-03');
+  });
+});
 
 describe('parseDateStrip', () => {
   it('parses a plain YYYY-MM-DD string', () => {

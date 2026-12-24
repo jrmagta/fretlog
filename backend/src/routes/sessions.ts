@@ -3,8 +3,20 @@ import { pool } from '../db';
 
 const router = Router();
 
-// GET /api/sessions/stats
-router.get('/stats', async (_req: Request, res: Response) => {
+function isDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+// GET /api/sessions/stats?today=YYYY-MM-DD
+router.get('/stats', async (req: Request, res: Response) => {
+  const today = req.query.today ?? new Date().toISOString().split('T')[0];
+  if (!isDate(today)) {
+    res.status(400).json({ error: 'today must be a valid YYYY-MM-DD date' });
+    return;
+  }
+
   const { rows } = await pool.query(`
     WITH practice_days AS (
       SELECT DISTINCT date FROM sessions
@@ -24,20 +36,20 @@ router.get('/stats', async (_req: Request, res: Response) => {
     ),
     current_streak AS (
       SELECT
-        CASE WHEN CURRENT_DATE - MAX(date) <= 1 THEN COUNT(*) ELSE 0 END AS streak_days
+        CASE WHEN $1::date - MAX(date) <= 1 THEN COUNT(*) ELSE 0 END AS streak_days
       FROM streak_groups
       WHERE grp = (SELECT grp FROM streak_groups ORDER BY date DESC LIMIT 1)
     )
     SELECT
       (SELECT streak_days FROM current_streak)          AS streak_days,
       COALESCE(SUM(CASE
-        WHEN date >= date_trunc('week', CURRENT_DATE)
+        WHEN date >= date_trunc('week', $1::date)
         THEN duration_minutes END), 0)                  AS week_minutes,
       COALESCE(SUM(CASE
-        WHEN date >= date_trunc('month', CURRENT_DATE)
+        WHEN date >= date_trunc('month', $1::date)
         THEN duration_minutes END), 0)                  AS month_minutes
     FROM sessions
-  `);
+  `, [today]);
 
   const row = rows[0];
   res.json({

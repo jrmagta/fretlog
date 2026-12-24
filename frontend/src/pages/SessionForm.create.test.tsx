@@ -7,6 +7,7 @@ import { sessionsApi } from '../api/sessions';
 import { songsApi } from '../api/songs';
 import { techniquesApi } from '../api/techniques';
 import type { Session, Song, Technique } from '../api/types';
+import { localDate } from '../utils/dates';
 
 vi.mock('../api/sessions', () => ({
   sessionsApi: {
@@ -93,7 +94,7 @@ describe('create mode rendering', () => {
 
 describe('form submission', () => {
   it('calls sessionsApi.create with entered values', async () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDate();
     renderCreate();
 
     await userEvent.type(screen.getByLabelText(/duration/i), '45');

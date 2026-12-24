@@ -7,6 +7,7 @@ import { sessionsApi } from '../api/sessions';
 import { songsApi } from '../api/songs';
 import { techniquesApi } from '../api/techniques';
 import type { Session, Stats } from '../api/types';
+import { localDate } from '../utils/dates';
 
 vi.mock('../api/sessions', () => ({
   sessionsApi: {
@@ -148,7 +149,7 @@ describe('quick log form', () => {
   });
 
   it('calls sessionsApi.create with the entered values', async () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDate();
     renderDashboard();
     await screen.findByText(/no sessions yet/i);
 
@@ -354,5 +355,41 @@ describe('timer', () => {
       screen.getByRole('button', { name: /save session/i }).click();
     });
     expect(screen.getByText(/saved/i)).toBeInTheDocument();
+  });
+});
+
+// ── Local dates ───────────────────────────────────────────────────────────────
+
+describe('local dates', () => {
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2026-12-23T21:30:00Z')); // 08:30 on the 24th in Sydney
+    vi.mocked(sessionsApi.stats).mockResolvedValue(mockStats);
+    vi.mocked(sessionsApi.list).mockResolvedValue(emptySessions);
+    vi.mocked(sessionsApi.create).mockResolvedValue(mockCreate);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('defaults the quick log to the local day and asks for stats on that day', async () => {
+    renderDashboard();
+    await screen.findByText(/no sessions yet/i);
+
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-12-24');
+    expect(sessionsApi.stats).toHaveBeenCalledWith('2026-12-24');
+  });
+
+  it('dates a timed session by the local day', async () => {
+    renderDashboard();
+    await screen.findByText(/no sessions yet/i);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Start Practice' }));
+    await userEvent.click(screen.getByRole('button', { name: 'End Session' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save Session' }));
+
+    expect(sessionsApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ date: '2026-12-24' })
+    );
   });
 });
