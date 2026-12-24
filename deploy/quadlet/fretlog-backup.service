@@ -1,0 +1,8 @@
+[Unit]
+Description=Dump the Fretlog database
+
+[Service]
+Type=oneshot
+# A folder that your file backup covers. Only the latest dump is kept.
+Environment=BACKUP_DIR=%h/fretlog-backup
+ExecStart=/bin/sh -c 'mkdir -p "$BACKUP_DIR" && podman exec fretlog-db pg_dump -U fretlog -Fc fretlog > "$BACKUP_DIR/fretlog.dump.tmp" && mv "$BACKUP_DIR/fretlog.dump.tmp" "$BACKUP_DIR/fretlog.dump"'

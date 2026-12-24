@@ -1,4 +1,5 @@
-import express from 'express';
+import path from 'path';
+import express, { type ErrorRequestHandler } from 'express';
 import cors from 'cors';
 import { pool } from './db';
 import sessionsRouter from './routes/sessions';
@@ -27,5 +28,30 @@ app.get('/api/health', async (_req, res) => {
     res.status(503).json({ ok: false, error: String(err) });
   }
 });
+
+// Set in the production image. In development Vite serves the frontend.
+const staticDir = process.env.STATIC_DIR;
+if (staticDir) {
+  app.use(express.static(staticDir));
+  app.get(/^\/(?!api(\/|$))/, (_req, res) => {
+    res.sendFile(path.resolve(staticDir, 'index.html'));
+  });
+}
+
+const handleError: ErrorRequestHandler = (err, _req, res, next) => {
+  if (res.headersSent) return next(err);
+  // Postgres class 22: the value doesn't fit the column type, such as an id of "abc"
+  if (typeof err.code === 'string' && err.code.startsWith('22')) {
+    res.status(400).json({ error: 'Invalid value in request' });
+    return;
+  }
+  if (err.status >= 400 && err.status < 500) {
+    res.status(err.status).json({ error: err.message });
+    return;
+  }
+  console.error(err);
+  res.status(500).json({ error: 'Internal server error' });
+};
+app.use(handleError);
 
 export default app;

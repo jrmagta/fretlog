@@ -21,5 +21,6 @@ theme:
 
 nav:
   - Overview: index.md
+  - Releases and deployment: deployment.md
   - Data model: data-model.md
   - API reference: api.md

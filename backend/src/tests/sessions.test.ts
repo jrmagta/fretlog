@@ -385,3 +385,14 @@ describe('DELETE /api/sessions/:id', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('invalid input', () => {
+  it('returns 400 for an id that is not a number', async () => {
+    expect((await request(app).get('/api/sessions/abc')).status).toBe(400);
+  });
+
+  it('returns 400 for an impossible date', async () => {
+    const res = await request(app).post('/api/sessions').send({ date: '2026-02-31', duration_minutes: 30 });
+    expect(res.status).toBe(400);
+  });
+});
