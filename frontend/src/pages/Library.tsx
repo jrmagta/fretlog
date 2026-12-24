@@ -329,7 +329,13 @@ export default function Library({ type }: { type: LibraryType }) {
                   <>
                     <div className="library-row-main">
                       <div className="library-row-body">
-                        <span className="library-primary">{item.primary}</span>
+                        {libraryType === 'songs' ? (
+                          <Link to={`/songs/${item.id}`} className="library-primary library-primary-link">
+                            {item.primary}
+                          </Link>
+                        ) : (
+                          <span className="library-primary">{item.primary}</span>
+                        )}
                         {item.secondary && (
                           <span className="library-secondary">{item.secondary}</span>
                         )}

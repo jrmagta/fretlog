@@ -120,6 +120,37 @@ Duplicate attaches use `ON CONFLICT DO NOTHING` — safe to call multiple times.
 
 Soft-delete sets `deleted_at`; the row is excluded from list/get responses but join rows in `session_songs` are preserved.
 
+## Tabs
+
+A song can have any number of guitar tabs.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/songs/:id/tabs` | List a song's tabs, oldest first |
+| POST | `/api/songs/:id/tabs` | Add a tab |
+| PUT | `/api/songs/:id/tabs/:tabId` | Replace a tab; fields left out are cleared |
+| DELETE | `/api/songs/:id/tabs/:tabId` | Delete a tab permanently |
+
+All four return 404 if the song doesn't exist or has been deleted.
+
+### Tab object
+
+```json
+{
+  "id": 3,
+  "song_id": 1,
+  "name": "Intro",
+  "content": "e|--0--1--|\nB|--1--1--|",
+  "url": null,
+  "tuning": "Drop D",
+  "capo": 2,
+  "notes": "Slowly",
+  "created_at": "2026-12-24T00:00:00.000Z"
+}
+```
+
+`POST` and `PUT` need a `name` and exactly one of `content` (pasted text) or `url` (an `http` or `https` link). `tuning`, `capo` (0 to 24) and `notes` are optional. Anything else returns 400. A request can be up to 1 MB.
+
 ## Techniques
 
 | Method | Path | Description |

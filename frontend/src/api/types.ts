@@ -63,3 +63,25 @@ export interface CreateTechniqueInput {
   category?: string;
   reference_url?: string;
 }
+
+// A tab holds either pasted text (content) or a link (url), never both
+export interface Tab {
+  id: number;
+  song_id: number;
+  name: string;
+  content: string | null;
+  url: string | null;
+  tuning: string | null;
+  capo: number | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface TabInput {
+  name: string;
+  content?: string;
+  url?: string;
+  tuning?: string;
+  capo?: number;
+  notes?: string;
+}
