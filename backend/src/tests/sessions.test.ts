@@ -77,6 +77,31 @@ describe('GET /api/sessions/stats', () => {
   });
 });
 
+describe('GET /api/sessions/stats?today=', () => {
+  const stats = (today: string) => request(app).get('/api/sessions/stats').query({ today });
+
+  it('counts the streak, week and month from the given day', async () => {
+    // Monday 1 June 2026 starts both a week and a month
+    await request(app).post('/api/sessions').send({ date: '2026-05-31', duration_minutes: 10 });
+    await request(app).post('/api/sessions').send({ date: '2026-06-01', duration_minutes: 25 });
+
+    expect((await stats('2026-06-01')).body).toEqual({ streak_days: 2, week_minutes: 25, month_minutes: 25 });
+    expect((await stats('2026-05-31')).body).toMatchObject({ week_minutes: 35, month_minutes: 35 });
+    expect((await stats('2026-06-03')).body.streak_days).toBe(0);
+  });
+
+  it.each(['nope', '2026-02-31', ''])('rejects %j', async today => {
+    expect((await stats(today)).status).toBe(400);
+  });
+});
+
+describe('session dates', () => {
+  it('are returned as plain YYYY-MM-DD', async () => {
+    const res = await request(app).post('/api/sessions').send({ date: '2026-04-17', duration_minutes: 30 });
+    expect(res.body.date).toBe('2026-04-17');
+  });
+});
+
 describe('POST /api/sessions', () => {
   it('creates a session with required fields', async () => {
     const res = await request(app)

@@ -15,6 +15,18 @@ podman-compose up
 
 Open `http://localhost:5173`.
 
+Postgres is published on port 5435, so it can run next to another project that uses the default 5432.
+
+### HTTPS over Tailscale
+
+With [MagicDNS and HTTPS certificates](https://tailscale.com/kb/1153/enabling-https) turned on for your tailnet, run this on the machine hosting Fretlog:
+
+```bash
+tailscale serve --bg 5173
+```
+
+Fretlog is then available to devices on your tailnet at `https://<machine>.<tailnet>.ts.net`. Run `tailscale serve reset` to remove everything this machine serves.
+
 ## Features
 
 **Dashboard**

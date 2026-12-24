@@ -11,8 +11,8 @@ export const sessionsApi = {
   get: (id: number) =>
     api.get<Session>(`/sessions/${id}`),
 
-  stats: () =>
-    api.get<Stats>('/sessions/stats'),
+  stats: (today: string) =>
+    api.get<Stats>(`/sessions/stats?today=${today}`),
 
   create: (input: CreateSessionInput) =>
     api.post<Session>('/sessions', input),

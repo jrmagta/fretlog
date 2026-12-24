@@ -4,6 +4,7 @@ import { sessionsApi } from '../api/sessions';
 import { songsApi } from '../api/songs';
 import { techniquesApi } from '../api/techniques';
 import type { Song, Technique } from '../api/types';
+import { localDate } from '../utils/dates';
 import LibraryPicker from '../components/LibraryPicker';
 import './SessionForm.css';
 
@@ -27,7 +28,7 @@ export default function SessionForm() {
   const navigate = useNavigate();
   const isEditing = Boolean(id);
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDate();
 
   const [form, setForm] = useState({
     date: today,

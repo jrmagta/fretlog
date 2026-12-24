@@ -44,6 +44,12 @@ Response:
 !!! note
     This route is registered **before** `GET /api/sessions/:id` so Express does not treat `stats` as an ID.
 
+Query parameters:
+
+| Parameter | Default | Description |
+|---|---|---|
+| `today` | Current UTC date | The user's local date (`YYYY-MM-DD`). The streak and the weekly and monthly totals are counted from this day. Returns 400 if it isn't a valid date. |
+
 Response:
 
 ```json
@@ -54,7 +60,7 @@ Response:
 }
 ```
 
-The streak resets if the most recent session is not from today or yesterday.
+The streak resets if the most recent session is not from `today` or the day before.
 
 ### Session object
 
