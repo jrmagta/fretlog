@@ -17,6 +17,8 @@ Open `http://localhost:5173`.
 
 Postgres is published on port 5435, so it can run next to another project that uses the default 5432.
 
+To run a stable version on a server, see [Releases and deployment](deployment.md).
+
 ### HTTPS over Tailscale
 
 With [MagicDNS and HTTPS certificates](https://tailscale.com/kb/1153/enabling-https) turned on for your tailnet, run this on the machine hosting Fretlog:

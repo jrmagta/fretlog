@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_call:
 
 jobs:
   frontend:
@@ -18,7 +19,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -61,7 +62,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
@@ -74,3 +75,25 @@ jobs:
           name: backend-coverage
           path: backend/coverage/
           retention-days: 14
+
+  image:
+    name: Production image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: docker build -t fretlog:ci .
+
+      - name: Start it against an empty database
+        run: |
+          docker network create fretlog
+          docker run -d --name db --network fretlog -e POSTGRES_USER=fretlog -e POSTGRES_PASSWORD=fretlog postgres:16
+          timeout 60 sh -c 'until docker exec db pg_isready -q -h 127.0.0.1 -U fretlog; do sleep 1; done'
+          docker run -d --name app --network fretlog -p 3000:3000 \
+            -e PGHOST=db -e PGUSER=fretlog -e PGPASSWORD=fretlog -e PGDATABASE=fretlog fretlog:ci
+          curl -sf --retry 20 --retry-delay 1 --retry-all-errors http://localhost:3000/api/health
+          curl -sf http://localhost:3000/sessions | grep -q '<title>Fretlog</title>'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3000/api/test/reset)" = 404
+
+      - if: failure()
+        run: docker logs app

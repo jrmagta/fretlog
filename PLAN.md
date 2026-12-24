@@ -142,6 +142,21 @@
     2. Art preview — inline in form before saving, or only visible in the row after save?
     3. Backend tests — extend existing song CRUD tests or just keep them passing?
 
+### Phase 5 — E2E Testing
+
+- [ ] **Step 16** — Playwright E2E smoke suite (issue #2, see `docs/superpowers/plans/2026-04-25-playwright-e2e.md`)
+
+### Phase 6 — Releases
+
+- [x] **Step 17** — Local dates (issue #10)
+  - New sessions, streak and totals use the browser's local date
+- [x] **Step 18** — Production image and release workflow (issue #11)
+  - Root `Dockerfile`: one container serves the API and the built frontend
+  - Pushing a `vX.Y.Z` tag runs CI, publishes the image to GHCR and creates a GitHub release
+  - `deploy/quadlet/`: systemd units for the app, its database and a nightly dump
+  - Express 5, so a failed query returns an error instead of leaving the request unanswered
+  - 77 backend and 86 frontend tests passing
+
 ## Key Design Decisions
 
 - **Soft-delete** on songs/techniques preserves historical session data when library items are removed

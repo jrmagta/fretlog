@@ -1,0 +1,22 @@
+[Unit]
+Description=Fretlog guitar practice tracker
+Requires=fretlog-db.service
+After=fretlog-db.service
+
+[Container]
+ContainerName=fretlog
+# Deploy or roll back by changing this version. Don't use "latest".
+Image=ghcr.io/jrmagta/fretlog:1.0.0
+Network=fretlog.network
+# Loopback only: the app has no login. Reach it through tailscale serve.
+PublishPort=127.0.0.1:3001:3000
+Environment=PGHOST=fretlog-db PGUSER=fretlog PGDATABASE=fretlog
+Secret=fretlog-db-password,type=env,target=PGPASSWORD
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

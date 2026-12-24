@@ -1,0 +1,20 @@
+[Unit]
+Description=Fretlog database
+
+[Container]
+ContainerName=fretlog-db
+Image=docker.io/library/postgres:16
+Network=fretlog.network
+Volume=fretlog-db.volume:/var/lib/postgresql/data
+Environment=POSTGRES_USER=fretlog POSTGRES_DB=fretlog
+Secret=fretlog-db-password,type=env,target=POSTGRES_PASSWORD
+HealthCmd=pg_isready -h 127.0.0.1 -U fretlog
+HealthInterval=5s
+Notify=healthy
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target
