@@ -122,7 +122,7 @@
 
 - [ ] **Step 15** — Song model: album, cover art via iTunes
   - **Goal:** make songs more meaningful — title, artist, album, and cover art thumbnail
-  - **Schema:** migration `002_songs_album_cover.sql` adds `album TEXT` and `cover_art_url TEXT`
+  - **Schema:** migration `003_songs_album_cover.sql` adds `album TEXT` and `cover_art_url TEXT`
     to `songs` (nullable, idempotent)
   - **Backend:** include `album` and `cover_art_url` in songs create/update routes and TS types
     (`Song`, `CreateSongInput`)
@@ -156,6 +156,16 @@
   - `deploy/quadlet/`: systemd units for the app, its database and a nightly dump
   - Express 5, so a failed query returns an error instead of leaving the request unanswered
   - 77 backend and 86 frontend tests passing
+
+### Phase 7 — Guitar tabs (v1.1.0)
+
+- [x] **Step 19** — Attach guitar tabs to songs (issue #14)
+  - Migration runner applies each file once, in one transaction, recorded in `schema_migrations`
+  - `002_song_tabs.sql`; tabs API under `/api/songs/:id/tabs`
+  - Song page at `/songs/:id` with add, edit, delete and a full-screen tab viewer
+  - Dashboard: pick songs and open their tabs while the timer runs; the timer survives a reload
+  - 103 backend, 104 frontend and 5 E2E tests passing
+  - Later: auto-scroll, keeping the screen awake, PDF/image/Guitar Pro files
 
 ## Key Design Decisions
 

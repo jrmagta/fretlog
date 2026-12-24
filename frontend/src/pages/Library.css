@@ -160,6 +160,16 @@
   text-overflow: ellipsis;
 }
 
+.library-primary-link {
+  text-decoration: underline;
+  text-decoration-color: var(--outline-variant);
+  text-underline-offset: 0.25em;
+}
+
+.library-primary-link:hover {
+  color: var(--primary);
+}
+
 .library-secondary {
   font-family: 'Manrope', sans-serif;
   font-size: var(--body-sm);

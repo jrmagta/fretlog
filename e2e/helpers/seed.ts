@@ -26,3 +26,7 @@ export function createSong(input: { title: string; artist?: string }) {
 export function createTechnique(input: { name: string; category?: string }) {
   return post('/api/techniques', input);
 }
+
+export function createTab(songId: number, input: { name: string; content?: string; url?: string }) {
+  return post(`/api/songs/${songId}/tabs`, input);
+}

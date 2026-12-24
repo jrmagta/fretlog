@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { songsApi } from '../api/songs';
 import { techniquesApi } from '../api/techniques';
 import './Library.css';
@@ -110,6 +110,7 @@ async function deleteItem(type: LibraryType, id: number): Promise<void> {
 export default function Library({ type }: { type: LibraryType }) {
   const libraryType = type;
   const config = CONFIG[libraryType];
+  const navigate = useNavigate();
 
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -142,6 +143,10 @@ export default function Library({ type }: { type: LibraryType }) {
     setAdding(true);
     try {
       const item = await createItem(libraryType, addForm);
+      if (libraryType === 'songs') {
+        navigate(`/songs/${item.id}`); // where tabs are added
+        return;
+      }
       setItems(prev => [...prev, item].sort((a, b) => a.primary.localeCompare(b.primary)));
       setAddForm(emptyForm);
       setShowAdd(false);
@@ -329,7 +334,13 @@ export default function Library({ type }: { type: LibraryType }) {
                   <>
                     <div className="library-row-main">
                       <div className="library-row-body">
-                        <span className="library-primary">{item.primary}</span>
+                        {libraryType === 'songs' ? (
+                          <Link to={`/songs/${item.id}`} className="library-primary library-primary-link">
+                            {item.primary}
+                          </Link>
+                        ) : (
+                          <span className="library-primary">{item.primary}</span>
+                        )}
                         {item.secondary && (
                           <span className="library-secondary">{item.secondary}</span>
                         )}

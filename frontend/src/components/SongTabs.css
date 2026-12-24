@@ -1,0 +1,60 @@
+.practice-songs {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.song-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.song-tabs-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 500;
+  color: var(--on-surface);
+  text-decoration: none;
+}
+
+.song-tabs-title:hover {
+  color: var(--primary);
+}
+
+.song-tabs-empty {
+  font-size: var(--body-sm);
+  color: var(--on-surface-variant);
+}
+
+.song-tabs-add {
+  display: inline-block;
+  padding: 0.625rem 0.75rem;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.song-tabs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.song-tabs-item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: none;
+  border-radius: 0.625rem;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  font-family: 'Manrope', sans-serif;
+  font-size: var(--body-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.song-tabs-item:hover {
+  background: var(--surface-container-highest);
+}

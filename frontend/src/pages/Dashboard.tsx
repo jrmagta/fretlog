@@ -1,12 +1,18 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { sessionsApi } from '../api/sessions';
 import { songsApi } from '../api/songs';
 import { techniquesApi } from '../api/techniques';
 import type { Session, Stats, Song, Technique } from '../api/types';
 import { localDate, parseDateStrip, formatMinutes, formatElapsed } from '../utils/dates';
+import { loadPractice, savePractice } from '../utils/practice';
 import LibraryPicker from '../components/LibraryPicker';
+import SongTabs from '../components/SongTabs';
 import './Dashboard.css';
+
+function secondsSince(startedAt: number): number {
+  return Math.floor((Date.now() - startedAt) / 1000);
+}
 
 export default function Dashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
@@ -17,21 +23,22 @@ export default function Dashboard() {
   const [songs, setSongs] = useState<Song[]>([]);
   const [techniques, setTechniques] = useState<Technique[]>([]);
 
-  // Timer
-  const [timerActive, setTimerActive] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
-  const startTimeRef = useRef<Date | null>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Practice: set from Start Practice until the session is saved or discarded
+  const [savedPractice] = useState(loadPractice);
+  const [startedAt, setStartedAt] = useState(savedPractice?.startedAt ?? null);
+  const [selectedSongIds, setSelectedSongIds] = useState(savedPractice?.songIds ?? []);
+  const [elapsed, setElapsed] = useState(startedAt === null ? 0 : secondsSince(startedAt));
 
   // End-session overlay
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [overlayDuration, setOverlayDuration] = useState(0);
   const [overlayDate, setOverlayDate] = useState('');
-  const [selectedSongIds, setSelectedSongIds] = useState<number[]>([]);
   const [selectedTechIds, setSelectedTechIds] = useState<number[]>([]);
   const [overlayNotes, setOverlayNotes] = useState('');
   const [overlayRefUrl, setOverlayRefUrl] = useState('');
   const [overlaySaving, setOverlaySaving] = useState(false);
+
+  const timerActive = startedAt !== null && !overlayOpen;
 
   // Quick log
   const today = localDate();
@@ -48,10 +55,17 @@ export default function Dashboard() {
 
   useEffect(() => {
     loadData();
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
   }, []);
+
+  useEffect(() => {
+    if (!timerActive) return;
+    const interval = setInterval(() => setElapsed(secondsSince(startedAt!)), 1000);
+    return () => clearInterval(interval);
+  }, [timerActive, startedAt]);
+
+  useEffect(() => {
+    savePractice(startedAt === null ? null : { startedAt, songIds: selectedSongIds });
+  }, [startedAt, selectedSongIds]);
 
   async function loadData() {
     try {
@@ -92,33 +106,39 @@ export default function Dashboard() {
   // ── Timer ──────────────────────────────────────────────────────────────
 
   function startTimer() {
-    startTimeRef.current = new Date();
+    setStartedAt(Date.now());
     setElapsed(0);
-    setTimerActive(true);
-    intervalRef.current = setInterval(() => {
-      setElapsed(Math.floor((Date.now() - startTimeRef.current!.getTime()) / 1000));
-    }, 1000);
+  }
+
+  function toggleSong(id: number) {
+    setSelectedSongIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  }
+
+  async function createSelectedSong(title: string) {
+    const song = await addNewSong(title);
+    setSelectedSongIds(prev => [...prev, song.id]);
   }
 
   function stopTimer() {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    setTimerActive(false);
+    // Counted afresh: phones pause the interval while the screen is off
+    const seconds = secondsSince(startedAt!);
+    const duration = Math.max(1, Math.round(seconds / 60));
+    const date = localDate(new Date(startedAt!));
 
-    const duration = Math.max(1, Math.round(elapsed / 60));
-    const date = localDate(startTimeRef.current!);
+    setElapsed(seconds);
 
     setOverlayDuration(duration);
     setOverlayDate(date);
     setOverlayNotes('');
     setOverlayRefUrl('');
-    setSelectedSongIds([]);
     setSelectedTechIds([]);
     setOverlayOpen(true);
   }
 
   function resetTimer() {
     setElapsed(0);
-    startTimeRef.current = null;
+    setStartedAt(null);
+    setSelectedSongIds([]);
   }
 
   async function handleOverlaySave() {
@@ -203,13 +223,8 @@ export default function Dashboard() {
               heading="Songs"
               items={songs.map(s => ({ id: s.id, label: s.title }))}
               selectedIds={selectedSongIds}
-              onToggle={id => setSelectedSongIds(prev =>
-                prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
-              )}
-              onCreate={async title => {
-                const song = await addNewSong(title);
-                setSelectedSongIds(prev => [...prev, song.id]);
-              }}
+              onToggle={toggleSong}
+              onCreate={createSelectedSong}
               createPlaceholder="Add a song…"
             />
 
@@ -331,6 +346,22 @@ export default function Dashboard() {
               <div className="saved-flash" aria-live="polite">Saved ✦</div>
             )}
           </div>
+
+          {timerActive && (
+            <section className="practice-songs" aria-label="Practice songs">
+              <LibraryPicker
+                heading="Songs to practice"
+                items={songs.map(s => ({ id: s.id, label: s.title }))}
+                selectedIds={selectedSongIds}
+                onToggle={toggleSong}
+                onCreate={createSelectedSong}
+                createPlaceholder="Pick a song to see its tabs…"
+              />
+              {songs.filter(s => selectedSongIds.includes(s.id)).map(song => (
+                <SongTabs key={song.id} song={song} elapsed={formatElapsed(elapsed)} />
+              ))}
+            </section>
+          )}
 
           {/* Quick log */}
           <div>

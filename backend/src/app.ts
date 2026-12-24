@@ -4,16 +4,18 @@ import cors from 'cors';
 import { pool } from './db';
 import sessionsRouter from './routes/sessions';
 import songsRouter from './routes/songs';
+import tabsRouter from './routes/tabs';
 import techniquesRouter from './routes/techniques';
 import testRouter from './routes/test';
 
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '1mb' })); // the default of 100 kB is small for a long tab
 
 app.use('/api/sessions', sessionsRouter);
 app.use('/api/songs', songsRouter);
+app.use('/api/songs/:songId/tabs', tabsRouter);
 app.use('/api/techniques', techniquesRouter);
 
 if (process.env.NODE_ENV === 'test') {

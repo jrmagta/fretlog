@@ -34,6 +34,8 @@ Fretlog is then available to devices on your tailnet at `https://<machine>.<tail
 **Dashboard**
 
 - Live timer — start a session, press End Session, fill in songs/techniques/notes in an overlay before saving
+- Pick songs while the timer runs to read their tabs; they are already selected when you end the session
+- The running timer survives a page reload
 - Manual quick-log — enter date, duration, songs, techniques, notes, and a reference URL directly from the dashboard
 - Streak counter and weekly/monthly practice totals
 
@@ -48,6 +50,13 @@ Fretlog is then available to devices on your tailnet at `https://<machine>.<tail
 - Shared library used across all entry points
 - Inline add, edit, and delete
 - Soft-delete: removing an item hides it from the library but preserves it in historical sessions
+
+**Guitar tabs**
+
+- Attach any number of tabs to a song, as pasted text or a link, with optional tuning, capo and notes
+- Adding a song opens its page, where tabs are added; select a song in the library to come back to it
+- During practice, a song without tabs has a link to add one, and the timer keeps running
+- Text tabs open full screen with adjustable text size, and long lines scroll sideways so the strings stay aligned
 
 ## Stack
 

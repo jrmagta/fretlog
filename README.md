@@ -9,6 +9,7 @@ Log your practice sessions, track songs and techniques, and see your streaks and
 - **Live timer** — start a session, stop when done; an overlay collects songs, techniques, notes, and a reference URL before saving
 - **Manual quick-log** — enter duration, date, songs, techniques, notes, and a reference URL directly from the dashboard
 - **Song & technique library** — reusable library with inline add, edit, and delete; soft-delete preserves historical session data
+- **Guitar tabs** — attach pasted tabs or links to a song and read them while practicing
 - **Session history** — paginated list, expand a row to see full detail, edit or delete inline
 - **Stats** — practice streak, weekly total, monthly total
 

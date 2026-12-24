@@ -6,7 +6,8 @@ import Dashboard from './Dashboard';
 import { sessionsApi } from '../api/sessions';
 import { songsApi } from '../api/songs';
 import { techniquesApi } from '../api/techniques';
-import type { Session, Stats } from '../api/types';
+import { tabsApi } from '../api/tabs';
+import type { Session, Song, Stats, Tab } from '../api/types';
 import { localDate } from '../utils/dates';
 
 vi.mock('../api/sessions', () => ({
@@ -31,6 +32,10 @@ vi.mock('../api/techniques', () => ({
     list: vi.fn(),
     create: vi.fn(),
   },
+}));
+
+vi.mock('../api/tabs', () => ({
+  tabsApi: { list: vi.fn() },
 }));
 
 // ── Shared fixtures ──────────────────────────────────────────────────────────
@@ -391,5 +396,120 @@ describe('local dates', () => {
     expect(sessionsApi.create).toHaveBeenCalledWith(
       expect.objectContaining({ date: '2026-12-24' })
     );
+  });
+});
+
+// ── Songs and tabs while practising ───────────────────────────────────────────
+
+describe('practising with tabs', () => {
+  const song: Song = { id: 7, title: 'Practice Piece', artist: null, reference_url: null, created_at: '' };
+  const textTab: Tab = {
+    id: 3, song_id: 7, name: 'Intro', content: '  Am\ne|--0--|', url: null,
+    tuning: null, capo: null, notes: null, created_at: '',
+  };
+  const linkTab: Tab = { ...textTab, id: 4, name: 'Solo', content: null, url: 'https://example.com/solo' };
+
+  beforeEach(() => {
+    vi.mocked(sessionsApi.stats).mockResolvedValue(mockStats);
+    vi.mocked(sessionsApi.list).mockResolvedValue(emptySessions);
+    vi.mocked(sessionsApi.create).mockResolvedValue(mockCreate);
+    vi.mocked(songsApi.list).mockResolvedValue([song]);
+    vi.mocked(tabsApi.list).mockResolvedValue([textTab, linkTab]);
+  });
+
+  async function startWithSong() {
+    await screen.findByText(/no sessions yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'Start Practice' }));
+    await userEvent.click(screen.getByPlaceholderText(/pick a song/i));
+    await userEvent.click(screen.getByRole('option', { name: 'Practice Piece' }));
+  }
+
+  it('offers songs only while the timer is running', async () => {
+    renderDashboard();
+    await screen.findByText(/no sessions yet/i);
+    expect(screen.queryByPlaceholderText(/pick a song/i)).not.toBeInTheDocument();
+  });
+
+  it('opens a text tab over the running timer and closes it again', async () => {
+    renderDashboard();
+    await startWithSong();
+    await userEvent.click(await screen.findByRole('button', { name: 'Intro' }));
+
+    const viewer = screen.getByRole('dialog', { name: 'Practice Piece: Intro' });
+    expect(viewer).toHaveTextContent('e|--0--|');
+    expect(viewer).toHaveTextContent('00:0');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close tab' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Practicing')).toBeInTheDocument();
+  });
+
+  it('opens a link in a new browser tab', async () => {
+    renderDashboard();
+    await startWithSong();
+    const link = await screen.findByRole('link', { name: /solo/i });
+    expect(link).toHaveAttribute('href', 'https://example.com/solo');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('attaches the practiced song to the saved session', async () => {
+    renderDashboard();
+    await startWithSong();
+    await userEvent.click(screen.getByRole('button', { name: 'End Session' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save Session' }));
+
+    expect(sessionsApi.attachSong).toHaveBeenCalledWith(99, 7);
+  });
+
+  it('links to the song page when the song has no tabs', async () => {
+    vi.mocked(tabsApi.list).mockResolvedValue([]);
+    renderDashboard();
+    await startWithSong();
+    expect(await screen.findByRole('link', { name: '+ Add tab' })).toHaveAttribute('href', '/songs/7');
+  });
+
+  it('says so when tabs cannot be loaded', async () => {
+    vi.mocked(tabsApi.list).mockRejectedValue(new Error('offline'));
+    renderDashboard();
+    await startWithSong();
+    expect(await screen.findByText("Couldn't load tabs")).toBeInTheDocument();
+  });
+
+  it('keeps the timer and songs after a reload', async () => {
+    const start = Date.now();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(start);
+    try {
+      const { unmount } = renderDashboard();
+      await startWithSong();
+      unmount();
+
+      now.mockReturnValue(start + 10 * 60_000);
+      renderDashboard();
+      expect(screen.getByText('10:00')).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Intro' })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'End Session' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Save Session' }));
+      expect(sessionsApi.create).toHaveBeenCalledWith(expect.objectContaining({ duration_minutes: 10 }));
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('forgets the practice once it is discarded', async () => {
+    const { unmount } = renderDashboard();
+    await startWithSong();
+    await userEvent.click(screen.getByRole('button', { name: 'End Session' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    unmount();
+
+    renderDashboard();
+    expect(screen.getByRole('button', { name: 'Start Practice' })).toBeInTheDocument();
+  });
+
+  it('ignores a damaged saved practice', () => {
+    localStorage.setItem('fretlog.practice', '{"startedAt":"soon"}');
+    renderDashboard();
+    expect(screen.getByRole('button', { name: 'Start Practice' })).toBeInTheDocument();
   });
 });
