@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -132,5 +132,44 @@ describe('tab viewer', () => {
     renderSong('/songs/7?tab=3');
     const dialog = await screen.findByRole('dialog');
     expect(dialog.querySelector('pre')).toHaveStyle({ fontSize: '16px' });
+  });
+});
+
+describe('keeping the screen awake', () => {
+  const release = vi.fn();
+  const request = vi.fn();
+
+  beforeEach(() => {
+    request.mockResolvedValue({ release });
+    Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'wakeLock');
+  });
+
+  it('holds the screen only while a tab is open', async () => {
+    renderSong();
+    await userEvent.click(await screen.findByRole('button', { name: /^Intro/ }));
+    expect(request).toHaveBeenCalledWith('screen');
+    expect(release).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close tab' }));
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again when the page comes back into view', async () => {
+    renderSong('/songs/7?tab=3');
+    await screen.findByRole('dialog');
+    expect(request).toHaveBeenCalledTimes(1);
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('still shows the tab when the browser refuses', async () => {
+    request.mockRejectedValue(new Error('NotAllowedError'));
+    renderSong('/songs/7?tab=3');
+    expect(await screen.findByRole('dialog')).toHaveTextContent('e|--0--1--|');
   });
 });

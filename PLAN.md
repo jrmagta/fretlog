@@ -164,8 +164,9 @@
   - `002_song_tabs.sql`; tabs API under `/api/songs/:id/tabs`
   - Song page at `/songs/:id` with add, edit, delete and a full-screen tab viewer
   - Dashboard: pick songs and open their tabs while the timer runs; the timer survives a reload
-  - 103 backend, 104 frontend and 5 E2E tests passing
-  - Later: auto-scroll, keeping the screen awake, PDF/image/Guitar Pro files
+  - 103 backend, 107 frontend and 6 E2E tests passing
+  - The screen stays awake while a tab is open (needs HTTPS)
+  - Later: auto-scroll, PDF/image/Guitar Pro files
 
 ## Key Design Decisions
 
