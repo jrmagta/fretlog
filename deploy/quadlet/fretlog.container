@@ -6,7 +6,7 @@ After=fretlog-db.service
 [Container]
 ContainerName=fretlog
 # Deploy or roll back by changing this version. Don't use "latest".
-Image=ghcr.io/jrmagta/fretlog:1.0.0
+Image=ghcr.io/jrmagta/fretlog:1.1.0
 Network=fretlog.network
 # Loopback only: the app has no login. Reach it through tailscale serve.
 PublishPort=127.0.0.1:3001:3000
