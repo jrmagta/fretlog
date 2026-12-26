@@ -29,9 +29,12 @@ function renderPage(world: World) {
   let saved = preferences;
   vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
     if (url.startsWith('https://itunes.apple.com/')) {
-      const term = new URL(url).searchParams.get('term')!;
+      const query = new URL(url).searchParams;
+      const term = query.get('term')!;
       searches.push(term);
-      return itunes === 'down' ? json({}, 503) : json({ results: itunes[term] ?? [] });
+      // Like iTunes, returns no more than the limit, which is 50 when none is asked for
+      const limit = Number(query.get('limit') ?? 50);
+      return itunes === 'down' ? json({}, 503) : json({ results: (itunes[term] ?? []).slice(0, limit) });
     }
     const method = options?.method ?? 'GET';
     if (method === 'GET') {
@@ -114,6 +117,14 @@ describe('suggestions', () => {
     expect(picks()).toEqual(['Starlight by Muse', 'Song 2 by Blur', 'Lithium by Nirvana', 'Beetlebum by Blur']);
     expect(await pick('Starlight by Muse')).toHaveTextContent('Muse is one of your favorite artists');
     expect(await pick('Song 2 by Blur')).toHaveTextContent('You practiced Blur on 2 May');
+  });
+
+  it('finds an artist whose songs come after many by others', async () => {
+    const others = Array.from({ length: 30 }, (_, i) => track(`Yes ${i}`, `Someone ${i}`));
+    renderPage({ preferences: likes('Yes'), itunes: { Yes: [...others, track('Roundabout', 'Yes')] } });
+
+    await pick('Roundabout by Yes');
+    expect(picks()).toEqual(['Roundabout by Yes']);
   });
 
   it('ranks results in a chosen genre first and says so', async () => {
