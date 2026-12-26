@@ -13,10 +13,6 @@ vi.mock('../api/sessions', () => ({
     get: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
-    attachSong: vi.fn(),
-    detachSong: vi.fn(),
-    attachTechnique: vi.fn(),
-    detachTechnique: vi.fn(),
   },
 }));
 vi.mock('../api/songs', () => ({
@@ -66,10 +62,6 @@ beforeEach(() => {
     { id: 2, name: 'Fingerpicking', category: null, reference_url: null, created_at: '' },
   ]);
   vi.mocked(sessionsApi.update).mockResolvedValue({ ...mockSession });
-  vi.mocked(sessionsApi.attachSong).mockResolvedValue(undefined);
-  vi.mocked(sessionsApi.detachSong).mockResolvedValue(undefined);
-  vi.mocked(sessionsApi.attachTechnique).mockResolvedValue(undefined);
-  vi.mocked(sessionsApi.detachTechnique).mockResolvedValue(undefined);
 });
 
 // ── Loading state ─────────────────────────────────────────────────────────────
@@ -143,10 +135,10 @@ describe('form submission', () => {
   });
 });
 
-// ── syncAttachments ───────────────────────────────────────────────────────────
+// ── linked songs and techniques ───────────────────────────────────────────────────────────
 
-describe('syncAttachments', () => {
-  it('attaches a newly selected song and leaves the original alone', async () => {
+describe('linked songs and techniques', () => {
+  it('adds a newly selected song to the original one', async () => {
     renderEdit();
     await screen.findByText('Edit Session');
 
@@ -155,11 +147,10 @@ describe('syncAttachments', () => {
     await userEvent.click(screen.getByRole('option', { name: 'Yesterday' }));
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
-    expect(sessionsApi.attachSong).toHaveBeenCalledWith(5, 3);
-    expect(sessionsApi.detachSong).not.toHaveBeenCalled();
+    expect(sessionsApi.update).toHaveBeenCalledWith(5, expect.objectContaining({ song_ids: [1, 3], technique_ids: [2] }));
   });
 
-  it('detaches a deselected song and leaves unrelated songs alone', async () => {
+  it('leaves out a deselected song', async () => {
     renderEdit();
     await screen.findByText('Edit Session');
 
@@ -167,21 +158,19 @@ describe('syncAttachments', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove Blackbird' }));
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
-    expect(sessionsApi.detachSong).toHaveBeenCalledWith(5, 1);
-    expect(sessionsApi.attachSong).not.toHaveBeenCalled();
+    expect(sessionsApi.update).toHaveBeenCalledWith(5, expect.objectContaining({ song_ids: [], technique_ids: [2] }));
   });
 
-  it('makes no attach or detach calls when songs are unchanged', async () => {
+  it('sends the original links when nothing changes', async () => {
     renderEdit();
     await screen.findByText('Edit Session');
 
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
-    expect(sessionsApi.attachSong).not.toHaveBeenCalled();
-    expect(sessionsApi.detachSong).not.toHaveBeenCalled();
+    expect(sessionsApi.update).toHaveBeenCalledWith(5, expect.objectContaining({ song_ids: [1], technique_ids: [2] }));
   });
 
-  it('attaches a newly selected technique and leaves the original alone', async () => {
+  it('adds a newly selected technique to the original one', async () => {
     // Add a second technique to the library that is not linked
     vi.mocked(techniquesApi.list).mockResolvedValue([
       { id: 2, name: 'Fingerpicking', category: null, reference_url: null, created_at: '' },
@@ -196,11 +185,10 @@ describe('syncAttachments', () => {
     await userEvent.click(screen.getByRole('option', { name: 'Vibrato' }));
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
-    expect(sessionsApi.attachTechnique).toHaveBeenCalledWith(5, 4);
-    expect(sessionsApi.detachTechnique).not.toHaveBeenCalled();
+    expect(sessionsApi.update).toHaveBeenCalledWith(5, expect.objectContaining({ song_ids: [1], technique_ids: [2, 4] }));
   });
 
-  it('detaches a deselected technique', async () => {
+  it('leaves out a deselected technique', async () => {
     renderEdit();
     await screen.findByText('Edit Session');
 
@@ -208,7 +196,38 @@ describe('syncAttachments', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove Fingerpicking' }));
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
-    expect(sessionsApi.detachTechnique).toHaveBeenCalledWith(5, 2);
-    expect(sessionsApi.attachTechnique).not.toHaveBeenCalled();
+    expect(sessionsApi.update).toHaveBeenCalledWith(5, expect.objectContaining({ song_ids: [1], technique_ids: [] }));
+  });
+});
+
+// ── Failures ──────────────────────────────────────────────────────────────────
+
+describe('failures', () => {
+  it('shows a failed save, keeps the edits, and can be retried', async () => {
+    vi.mocked(sessionsApi.update).mockRejectedValueOnce(new Error('offline'));
+    renderEdit();
+    await screen.findByText('Edit Session');
+
+    await userEvent.clear(screen.getByLabelText(/notes/i));
+    await userEvent.type(screen.getByLabelText(/notes/i), 'Edited');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Blackbird' }));
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+    expect(screen.getByLabelText(/notes/i)).toHaveValue('Edited');
+
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(sessionsApi.update).toHaveBeenLastCalledWith(5, expect.objectContaining({ notes: 'Edited', song_ids: [] }));
+    expect(screen.getByTestId('dashboard')).toBeInTheDocument();
+  });
+
+  // Saving replaces the links, so saving a session that never loaded would wipe them
+  it('does not allow saving when the session could not be loaded', async () => {
+    vi.mocked(sessionsApi.get).mockRejectedValue(new Error('offline'));
+    renderEdit();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+    expect(screen.queryByRole('button', { name: /save changes/i })).not.toBeInTheDocument();
   });
 });

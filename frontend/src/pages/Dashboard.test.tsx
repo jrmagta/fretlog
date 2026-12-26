@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act, fireEvent } from '@testing-library/react';
+import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Dashboard from './Dashboard';
@@ -15,8 +15,6 @@ vi.mock('../api/sessions', () => ({
     stats: vi.fn(),
     list: vi.fn(),
     create: vi.fn(),
-    attachSong: vi.fn(),
-    attachTechnique: vi.fn(),
   },
 }));
 
@@ -66,8 +64,6 @@ beforeEach(() => {
   // loadData() fetches songs and techniques alongside stats/sessions — default to empty
   vi.mocked(songsApi.list).mockResolvedValue([]);
   vi.mocked(techniquesApi.list).mockResolvedValue([]);
-  vi.mocked(sessionsApi.attachSong).mockResolvedValue(undefined);
-  vi.mocked(sessionsApi.attachTechnique).mockResolvedValue(undefined);
 });
 
 function renderDashboard() {
@@ -166,6 +162,8 @@ describe('quick log form', () => {
       duration_minutes: 45,
       notes: undefined,
       reference_url: undefined,
+      song_ids: [],
+      technique_ids: [],
     });
   });
 
@@ -452,13 +450,13 @@ describe('practising with tabs', () => {
     expect(link).toHaveAttribute('target', '_blank');
   });
 
-  it('attaches the practiced song to the saved session', async () => {
+  it('saves the practiced song with the session', async () => {
     renderDashboard();
     await startWithSong();
     await userEvent.click(screen.getByRole('button', { name: 'End Session' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save Session' }));
 
-    expect(sessionsApi.attachSong).toHaveBeenCalledWith(99, 7);
+    expect(sessionsApi.create).toHaveBeenCalledWith(expect.objectContaining({ song_ids: [7] }));
   });
 
   it('links to the song page when the song has no tabs', async () => {
@@ -511,5 +509,102 @@ describe('practising with tabs', () => {
     localStorage.setItem('fretlog.practice', '{"startedAt":"soon"}');
     renderDashboard();
     expect(screen.getByRole('button', { name: 'Start Practice' })).toBeInTheDocument();
+  });
+});
+
+// ── Failures ──────────────────────────────────────────────────────────────────
+
+describe('failures', () => {
+  const song: Song = { id: 7, title: 'Practice Piece', artist: null, reference_url: null, created_at: '' };
+
+  beforeEach(() => {
+    vi.mocked(sessionsApi.stats).mockResolvedValue(mockStats);
+    vi.mocked(sessionsApi.list).mockResolvedValue(emptySessions);
+    vi.mocked(sessionsApi.create).mockResolvedValue(mockCreate);
+    vi.mocked(songsApi.list).mockResolvedValue([song]);
+    vi.mocked(tabsApi.list).mockResolvedValue([]);
+  });
+
+  async function fillQuickLog() {
+    await screen.findByText(/no sessions yet/i);
+    await userEvent.type(screen.getByLabelText('Minutes'), '45');
+    await userEvent.type(screen.getByLabelText('Notes'), 'Barre chords');
+    await userEvent.click(screen.getByPlaceholderText('Add a song…'));
+    await userEvent.click(screen.getByRole('option', { name: 'Practice Piece' }));
+  }
+
+  it('shows a failed quick log, keeps what was entered, and can be retried', async () => {
+    vi.mocked(sessionsApi.create).mockRejectedValueOnce(new Error('offline'));
+    renderDashboard();
+    await fillQuickLog();
+    await userEvent.click(screen.getByRole('button', { name: 'Log Session' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+    expect(screen.getByLabelText('Minutes')).toHaveValue(45);
+    expect(screen.getByLabelText('Notes')).toHaveValue('Barre chords');
+    expect(screen.getByRole('button', { name: 'Remove Practice Piece' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Log Session' }));
+
+    expect(sessionsApi.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ duration_minutes: 45, notes: 'Barre chords', song_ids: [7] }),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Minutes')).toHaveValue(null);
+  });
+
+  it('shows a failed end-session save in the overlay, keeps what was entered, and can be retried', async () => {
+    vi.mocked(sessionsApi.create).mockRejectedValueOnce(new Error('offline'));
+    renderDashboard();
+    await screen.findByText(/no sessions yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'Start Practice' }));
+    await userEvent.click(screen.getByRole('button', { name: 'End Session' }));
+    const overlay = within(screen.getByRole('dialog', { name: 'End session' }));
+    await userEvent.type(overlay.getByLabelText('Notes'), 'Scales');
+    await userEvent.click(overlay.getByRole('button', { name: 'Save Session' }));
+
+    expect(await overlay.findByRole('alert')).toHaveTextContent('offline');
+    expect(overlay.getByLabelText('Notes')).toHaveValue('Scales');
+
+    await userEvent.click(overlay.getByRole('button', { name: 'Save Session' }));
+
+    expect(sessionsApi.create).toHaveBeenLastCalledWith(expect.objectContaining({ notes: 'Scales' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('does not report a failed refresh after a quick log as a failed save', async () => {
+    renderDashboard();
+    await fillQuickLog();
+    vi.mocked(sessionsApi.list).mockRejectedValue(new Error('offline'));
+    await userEvent.click(screen.getByRole('button', { name: 'Log Session' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/saved, but/i);
+    expect(screen.queryByText(/couldn't save/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Minutes')).toHaveValue(null);
+    expect(screen.queryByRole('button', { name: 'Remove Practice Piece' })).not.toBeInTheDocument();
+  });
+
+  it('does not report a failed refresh after an end-session save as a failed save', async () => {
+    renderDashboard();
+    await screen.findByText(/no sessions yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'Start Practice' }));
+    await userEvent.click(screen.getByRole('button', { name: 'End Session' }));
+    vi.mocked(sessionsApi.list).mockRejectedValue(new Error('offline'));
+    await userEvent.click(screen.getByRole('button', { name: 'Save Session' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/saved, but/i);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start Practice' })).toBeInTheDocument();
+  });
+
+  // The picker cannot show a song that is gone, so it could never be deselected
+  it('drops a restored practice song that is no longer in the library', async () => {
+    localStorage.setItem('fretlog.practice', JSON.stringify({ startedAt: Date.now(), songIds: [7, 8] }));
+    renderDashboard();
+    await screen.findByText(/no sessions yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'End Session' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save Session' }));
+
+    expect(sessionsApi.create).toHaveBeenCalledWith(expect.objectContaining({ song_ids: [7] }));
   });
 });
