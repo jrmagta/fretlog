@@ -9,6 +9,41 @@ function isDate(value: unknown): value is string {
   return !isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
+// Adds each session's songs and techniques with one query per kind, however many sessions there are.
+// Soft-deleted library items are included so that past sessions keep them.
+async function withLinks<S extends { id: number }>(sessions: S[]) {
+  const ids = sessions.map(session => session.id);
+  const [songs, techniques] = await Promise.all([
+    pool.query(
+      `SELECT ss.session_id, s.id, s.title, s.artist, s.reference_url
+       FROM songs s
+       JOIN session_songs ss ON ss.song_id = s.id
+       WHERE ss.session_id = ANY($1::int[])
+       ORDER BY s.title ASC`,
+      [ids]
+    ),
+    pool.query(
+      `SELECT st.session_id, t.id, t.name, t.category, t.reference_url
+       FROM techniques t
+       JOIN session_techniques st ON st.technique_id = t.id
+       WHERE st.session_id = ANY($1::int[])
+       ORDER BY t.name ASC`,
+      [ids]
+    ),
+  ]);
+
+  const linkedTo = (rows: { session_id: number }[], sessionId: number) =>
+    rows
+      .filter(row => row.session_id === sessionId)
+      .map(({ session_id, ...item }) => item);
+
+  return sessions.map(session => ({
+    ...session,
+    songs: linkedTo(songs.rows, session.id),
+    techniques: linkedTo(techniques.rows, session.id),
+  }));
+}
+
 // GET /api/sessions/stats?today=YYYY-MM-DD
 router.get('/stats', async (req: Request, res: Response) => {
   const today = req.query.today ?? new Date().toISOString().split('T')[0];
@@ -74,7 +109,7 @@ router.get('/', async (req: Request, res: Response) => {
 
   const total = await pool.query('SELECT COUNT(*) FROM sessions');
 
-  res.json({ data: rows, total: parseInt(total.rows[0].count), limit, offset });
+  res.json({ data: await withLinks(rows), total: parseInt(total.rows[0].count), limit, offset });
 });
 
 // GET /api/sessions/:id
@@ -90,26 +125,8 @@ router.get('/:id', async (req: Request, res: Response) => {
     return;
   }
 
-  const [songs, techniques] = await Promise.all([
-    pool.query(
-      `SELECT s.id, s.title, s.artist, s.reference_url
-       FROM songs s
-       JOIN session_songs ss ON ss.song_id = s.id
-       WHERE ss.session_id = $1
-       ORDER BY s.title ASC`,
-      [req.params.id]
-    ),
-    pool.query(
-      `SELECT t.id, t.name, t.category, t.reference_url
-       FROM techniques t
-       JOIN session_techniques st ON st.technique_id = t.id
-       WHERE st.session_id = $1
-       ORDER BY t.name ASC`,
-      [req.params.id]
-    ),
-  ]);
-
-  res.json({ ...rows[0], songs: songs.rows, techniques: techniques.rows });
+  const [session] = await withLinks(rows);
+  res.json(session);
 });
 
 // POST /api/sessions/:id/songs/:songId

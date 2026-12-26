@@ -104,7 +104,7 @@ podman-compose exec db psql -U fretlog -d fretlog -c \
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/health` | Health check |
-| GET | `/api/sessions` | List sessions (paginated) |
+| GET | `/api/sessions` | List sessions with songs + techniques (paginated) |
 | POST | `/api/sessions` | Create a session |
 | GET | `/api/sessions/stats` | Streak, weekly + monthly totals |
 | GET | `/api/sessions/:id` | Get session with songs + techniques |
