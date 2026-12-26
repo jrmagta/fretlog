@@ -139,12 +139,14 @@ Duplicate attaches use `ON CONFLICT DO NOTHING` — safe to call multiple times.
   "id": 1,
   "title": "Blackbird",
   "artist": "The Beatles",
+  "album": "The White Album",
+  "cover_art_url": "https://example.com/cover.jpg",
   "reference_url": "https://example.com/tab",
   "created_at": "2026-04-01T00:00:00.000Z"
 }
 ```
 
-`POST /api/songs` body: `{ "title": "...", "artist": "...", "reference_url": "..." }` — only `title` is required.
+`POST /api/songs` and `PUT /api/songs/:id` body: `{ "title": "...", "artist": "...", "album": "...", "cover_art_url": "...", "reference_url": "..." }` — only `title` is required. `PUT` clears the fields that are left out.
 
 Soft-delete sets `deleted_at`; the row is excluded from list/get responses but join rows in `session_songs` are preserved.
 

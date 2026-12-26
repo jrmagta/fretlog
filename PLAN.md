@@ -120,14 +120,14 @@
 
 ### Phase 4 — Enriched Song Model
 
-- [ ] **Step 15** — Song model: album, cover art via iTunes
+- [x] **Step 15** — Song model: album, cover art via iTunes
   - **Goal:** make songs more meaningful — title, artist, album, and cover art thumbnail
   - **Schema:** migration `003_songs_album_cover.sql` adds `album TEXT` and `cover_art_url TEXT`
     to `songs` (nullable, idempotent)
   - **Backend:** include `album` and `cover_art_url` in songs create/update routes and TS types
     (`Song`, `CreateSongInput`)
   - **Library page — forms:** add `Album` field alongside Title and Artist in the add and inline
-    edit forms (layout TBD: third column or second row)
+    edit forms (second row)
   - **Library page — cover art lookup:** "Find cover art" button in the add/edit form; searches
     iTunes Search API directly from the browser (supports CORS, no proxy needed):
     `GET https://itunes.apple.com/search?term={title}+{artist}&entity=song&limit=6`
@@ -137,10 +137,8 @@
   - **Library page — rows:** show cover art thumbnail (small square) on left of each row when
     `cover_art_url` is set, placeholder otherwise
   - **LibraryPicker:** no changes for now — art lookup is Library page only
-  - **Open questions before starting:**
-    1. Form layout — Album in a third column on the same row as Title/Artist, or a second row?
-    2. Art preview — inline in form before saving, or only visible in the row after save?
-    3. Backend tests — extend existing song CRUD tests or just keep them passing?
+  - **Decided:** Album is on a second row of the forms, the chosen art previews in the form before
+    saving, and the backend song tests cover both fields. Picking a result also fills a blank artist
 
 ### Phase 5 — E2E Testing
 

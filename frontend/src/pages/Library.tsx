@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { songsApi } from '../api/songs';
 import { techniquesApi } from '../api/techniques';
+import CoverArtLookup from '../components/CoverArtLookup';
+import type { Song } from '../api/types';
+import type { CoverArt } from '../api/itunes';
 import './Library.css';
 
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -38,65 +41,87 @@ interface LibraryItem {
   primary: string;
   secondary: string | null;
   reference_url: string | null;
+  album: string | null;         // songs only
+  cover_art_url: string | null; // songs only
 }
 
 interface FormState {
   primary: string;
   secondary: string;
   reference_url: string;
+  album: string;
+  cover_art_url: string;
 }
 
-const emptyForm: FormState = { primary: '', secondary: '', reference_url: '' };
+const emptyForm: FormState = { primary: '', secondary: '', reference_url: '', album: '', cover_art_url: '' };
 
 // ── API helpers ───────────────────────────────────────────────────────────────
+
+function fromSong(s: Song): LibraryItem {
+  return {
+    id: s.id, primary: s.title, secondary: s.artist, reference_url: s.reference_url,
+    album: s.album, cover_art_url: s.cover_art_url,
+  };
+}
+
+function toSongInput(form: FormState) {
+  return {
+    title: form.primary.trim(),
+    artist: form.secondary.trim() || undefined,
+    album: form.album.trim() || undefined,
+    cover_art_url: form.cover_art_url || undefined,
+    reference_url: form.reference_url.trim() || undefined,
+  };
+}
+
+const noArt = { album: null, cover_art_url: null };
+
+function pickArt(form: FormState, art: CoverArt): FormState {
+  return {
+    ...form,
+    cover_art_url: art.url,
+    album: art.album ?? form.album,
+    secondary: form.secondary.trim() ? form.secondary : art.artist ?? '',
+  };
+}
 
 async function fetchItems(type: LibraryType): Promise<LibraryItem[]> {
   if (type === 'songs') {
     const songs = await songsApi.list();
     return songs
-      .map(s => ({ id: s.id, primary: s.title, secondary: s.artist, reference_url: s.reference_url }))
+      .map(fromSong)
       .sort((a, b) => a.primary.localeCompare(b.primary));
   } else {
     const techs = await techniquesApi.list();
     return techs
-      .map(t => ({ id: t.id, primary: t.name, secondary: t.category, reference_url: t.reference_url }))
+      .map(t => ({ id: t.id, primary: t.name, secondary: t.category, reference_url: t.reference_url, ...noArt }))
       .sort((a, b) => a.primary.localeCompare(b.primary));
   }
 }
 
 async function createItem(type: LibraryType, form: FormState): Promise<LibraryItem> {
   if (type === 'songs') {
-    const s = await songsApi.create({
-      title: form.primary.trim(),
-      artist: form.secondary.trim() || undefined,
-      reference_url: form.reference_url.trim() || undefined,
-    });
-    return { id: s.id, primary: s.title, secondary: s.artist, reference_url: s.reference_url };
+    return fromSong(await songsApi.create(toSongInput(form)));
   } else {
     const t = await techniquesApi.create({
       name: form.primary.trim(),
       category: form.secondary.trim() || undefined,
       reference_url: form.reference_url.trim() || undefined,
     });
-    return { id: t.id, primary: t.name, secondary: t.category, reference_url: t.reference_url };
+    return { id: t.id, primary: t.name, secondary: t.category, reference_url: t.reference_url, ...noArt };
   }
 }
 
 async function updateItem(type: LibraryType, id: number, form: FormState): Promise<LibraryItem> {
   if (type === 'songs') {
-    const s = await songsApi.update(id, {
-      title: form.primary.trim(),
-      artist: form.secondary.trim() || undefined,
-      reference_url: form.reference_url.trim() || undefined,
-    });
-    return { id: s.id, primary: s.title, secondary: s.artist, reference_url: s.reference_url };
+    return fromSong(await songsApi.update(id, toSongInput(form)));
   } else {
     const t = await techniquesApi.update(id, {
       name: form.primary.trim(),
       category: form.secondary.trim() || undefined,
       reference_url: form.reference_url.trim() || undefined,
     });
-    return { id: t.id, primary: t.name, secondary: t.category, reference_url: t.reference_url };
+    return { id: t.id, primary: t.name, secondary: t.category, reference_url: t.reference_url, ...noArt };
   }
 }
 
@@ -162,6 +187,8 @@ export default function Library({ type }: { type: LibraryType }) {
       primary: item.primary,
       secondary: item.secondary ?? '',
       reference_url: item.reference_url ?? '',
+      album: item.album ?? '',
+      cover_art_url: item.cover_art_url ?? '',
     });
   }
 
@@ -248,6 +275,18 @@ export default function Library({ type }: { type: LibraryType }) {
                   onChange={e => setAddForm(f => ({ ...f, secondary: e.target.value }))}
                 />
               </div>
+              {libraryType === 'songs' && (
+                <div className="field">
+                  <label className="field-label">Album</label>
+                  <input
+                    className="field-input"
+                    type="text"
+                    placeholder="Album name"
+                    value={addForm.album}
+                    onChange={e => setAddForm(f => ({ ...f, album: e.target.value }))}
+                  />
+                </div>
+              )}
               <div className="field">
                 <label className="field-label">Reference URL</label>
                 <input
@@ -259,6 +298,15 @@ export default function Library({ type }: { type: LibraryType }) {
                 />
               </div>
             </div>
+            {libraryType === 'songs' && (
+              <CoverArtLookup
+                title={addForm.primary}
+                artist={addForm.secondary}
+                selected={addForm.cover_art_url}
+                onPick={art => setAddForm(f => pickArt(f, art))}
+                onClear={() => setAddForm(f => ({ ...f, cover_art_url: '' }))}
+              />
+            )}
             <div className="library-form-actions">
               <button type="submit" className="submit-btn" disabled={adding || !addForm.primary.trim()}>
                 {adding ? 'Adding…' : `Add ${config.singular}`}
@@ -309,6 +357,18 @@ export default function Library({ type }: { type: LibraryType }) {
                           onChange={e => setEditForm(f => ({ ...f, secondary: e.target.value }))}
                         />
                       </div>
+                      {libraryType === 'songs' && (
+                        <div className="field">
+                          <label className="field-label">Album</label>
+                          <input
+                            className="field-input"
+                            type="text"
+                            placeholder="Album name"
+                            value={editForm.album}
+                            onChange={e => setEditForm(f => ({ ...f, album: e.target.value }))}
+                          />
+                        </div>
+                      )}
                       <div className="field">
                         <label className="field-label">Reference URL</label>
                         <input
@@ -320,6 +380,15 @@ export default function Library({ type }: { type: LibraryType }) {
                         />
                       </div>
                     </div>
+                    {libraryType === 'songs' && (
+                      <CoverArtLookup
+                        title={editForm.primary}
+                        artist={editForm.secondary}
+                        selected={editForm.cover_art_url}
+                        onPick={art => setEditForm(f => pickArt(f, art))}
+                        onClear={() => setEditForm(f => ({ ...f, cover_art_url: '' }))}
+                      />
+                    )}
                     <div className="library-form-actions">
                       <button type="submit" className="submit-btn" disabled={saving || !editForm.primary.trim()}>
                         {saving ? 'Saving…' : 'Save'}
@@ -333,6 +402,11 @@ export default function Library({ type }: { type: LibraryType }) {
                   /* ── Display row ── */
                   <>
                     <div className="library-row-main">
+                      {libraryType === 'songs' && (item.cover_art_url ? (
+                        <img className="library-thumb" src={item.cover_art_url} alt={`Cover art for ${item.primary}`} />
+                      ) : (
+                        <span className="library-thumb" role="img" aria-label={`No cover art for ${item.primary}`}>♪</span>
+                      ))}
                       <div className="library-row-body">
                         {libraryType === 'songs' ? (
                           <Link to={`/songs/${item.id}`} className="library-primary library-primary-link">

@@ -28,7 +28,7 @@ vi.mock('../api/techniques', () => ({
 const noSongs: Song[] = [];
 const noTechniques: Technique[] = [];
 
-const songBlackbird: Song = { id: 1, title: 'Blackbird', artist: null, reference_url: null, created_at: '' };
+const songBlackbird: Song = { id: 1, title: 'Blackbird', artist: null, album: null, cover_art_url: null, reference_url: null, created_at: '' };
 
 const createdSession: Session = {
   id: 5, date: '2026-04-06', duration_minutes: 45,
@@ -168,7 +168,7 @@ describe('a failed save', () => {
 
 describe('inline song creation', () => {
   it('creates a new song inline, adds it as a tag, and saves it with the session', async () => {
-    const newSong: Song = { id: 10, title: 'Hotel California', artist: null, reference_url: null, created_at: '' };
+    const newSong: Song = { id: 10, title: 'Hotel California', artist: null, album: null, cover_art_url: null, reference_url: null, created_at: '' };
     vi.mocked(songsApi.create).mockResolvedValue(newSong);
     vi.mocked(sessionsApi.create).mockResolvedValue({ ...createdSession, id: 7 });
 

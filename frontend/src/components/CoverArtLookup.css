@@ -1,0 +1,58 @@
+.cover-lookup {
+  margin-bottom: 1.375rem;
+}
+
+.cover-lookup-bar {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.cover-lookup-bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cover-lookup-preview {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+
+.cover-lookup-message {
+  margin-top: 0.75rem;
+  font-family: 'Manrope', sans-serif;
+  font-size: var(--body-sm);
+  color: var(--on-surface-variant);
+}
+
+.cover-lookup-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.875rem;
+}
+
+.cover-lookup-result {
+  width: 5rem;
+  height: 5rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: var(--surface-container-highest);
+  cursor: pointer;
+}
+
+.cover-lookup-result:hover,
+.cover-lookup-result:focus-visible {
+  outline: 2px solid var(--primary);
+}
+
+.cover-lookup-result img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
