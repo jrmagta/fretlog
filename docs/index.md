@@ -54,6 +54,16 @@ Fretlog is then available to devices on your tailnet at `https://<machine>.<tail
 - If adding from a song or technique picker fails, a message appears and the typed text is kept
 - Soft-delete: removing an item hides it from the library but preserves it in historical sessions
 
+**Song suggestions**
+
+- Open **Suggestions** to get songs to practice. It first asks for favorite artists and genres; you can skip the questions, and change the answers later
+- Songs come from the iTunes Search API, searched for your favorite artists and the artists you have practiced, most recent first. Songs added while logging a session have no artist, so they do not count until you give them one
+- Chosen genres move matching songs up. With no artists at all, only songs in your genres are shown, and there may be few
+- At most 10 artists are searched at a time
+- Each suggestion says why it is there. **Add to library** saves it with its album and cover art; **Not for me** hides it for good
+- Songs already in the library are left out. A library song with no artist hides every suggestion with the same title
+- Your browser sends the artist or genre names to Apple
+
 **Albums and cover art**
 
 - Songs have an optional album and cover art, shown as a thumbnail in the Songs library
