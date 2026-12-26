@@ -5,6 +5,7 @@ import { songsApi } from '../api/songs';
 import { techniquesApi } from '../api/techniques';
 import type { Song, Technique } from '../api/types';
 import { localDate } from '../utils/dates';
+import { newRetryKey } from '../utils/retryKey';
 import LibraryPicker from '../components/LibraryPicker';
 import './SessionForm.css';
 
@@ -27,6 +28,7 @@ export default function SessionForm() {
   const [selectedSongIds, setSelectedSongIds] = useState<number[]>([]);
   const [selectedTechniqueIds, setSelectedTechniqueIds] = useState<number[]>([]);
 
+  const [retryKey] = useState(newRetryKey); // one for each new session
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(isEditing);
   const [loadError, setLoadError] = useState('');
@@ -120,7 +122,7 @@ export default function SessionForm() {
       if (isEditing && id) {
         await sessionsApi.update(parseInt(id), input);
       } else {
-        await sessionsApi.create(input);
+        await sessionsApi.create({ ...input, retry_key: retryKey });
       }
       navigate('/');
     } catch (err) {

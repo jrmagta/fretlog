@@ -6,6 +6,7 @@ import { techniquesApi } from '../api/techniques';
 import type { Session, Stats, Song, Technique } from '../api/types';
 import { localDate, parseDateStrip, formatMinutes, formatElapsed } from '../utils/dates';
 import { loadPractice, savePractice } from '../utils/practice';
+import { newRetryKey } from '../utils/retryKey';
 import LibraryPicker from '../components/LibraryPicker';
 import SongTabs from '../components/SongTabs';
 import './Dashboard.css';
@@ -29,6 +30,8 @@ export default function Dashboard() {
   const [startedAt, setStartedAt] = useState(savedPractice?.startedAt ?? null);
   const [selectedSongIds, setSelectedSongIds] = useState(savedPractice?.songIds ?? []);
   const [elapsed, setElapsed] = useState(startedAt === null ? 0 : secondsSince(startedAt));
+  // Kept with the practice, so that retrying its save after a reload cannot add it twice
+  const [practiceKey, setPracticeKey] = useState(() => savedPractice?.retryKey ?? newRetryKey());
 
   // End-session overlay
   const [overlayOpen, setOverlayOpen] = useState(false);
@@ -52,6 +55,7 @@ export default function Dashboard() {
   });
   const [quickSongIds, setQuickSongIds] = useState<number[]>([]);
   const [quickTechIds, setQuickTechIds] = useState<number[]>([]);
+  const [quickKey, setQuickKey] = useState(newRetryKey);
   const [submitting, setSubmitting] = useState(false);
   const [quickError, setQuickError] = useState('');
   const [justSaved, setJustSaved] = useState<'timer' | 'form' | null>(null);
@@ -67,8 +71,8 @@ export default function Dashboard() {
   }, [timerActive, startedAt]);
 
   useEffect(() => {
-    savePractice(startedAt === null ? null : { startedAt, songIds: selectedSongIds });
-  }, [startedAt, selectedSongIds]);
+    savePractice(startedAt === null ? null : { startedAt, songIds: selectedSongIds, retryKey: practiceKey });
+  }, [startedAt, selectedSongIds, practiceKey]);
 
   // Never throws: a failed refresh after a save must not look like a failed save
   async function loadData(failureMessage: string) {
@@ -149,6 +153,7 @@ export default function Dashboard() {
     setElapsed(0);
     setStartedAt(null);
     setSelectedSongIds([]);
+    setPracticeKey(newRetryKey());
   }
 
   async function handleOverlaySave() {
@@ -162,6 +167,7 @@ export default function Dashboard() {
         reference_url: overlayRefUrl || undefined,
         song_ids: selectedSongIds,
         technique_ids: selectedTechIds,
+        retry_key: practiceKey,
       });
     } catch (err) {
       setOverlayError(`Couldn't save the session: ${(err as Error).message}`);
@@ -197,6 +203,7 @@ export default function Dashboard() {
         reference_url: form.reference_url || undefined,
         song_ids: quickSongIds,
         technique_ids: quickTechIds,
+        retry_key: quickKey,
       });
     } catch (err) {
       setQuickError(`Couldn't save the session: ${(err as Error).message}`);
@@ -207,6 +214,7 @@ export default function Dashboard() {
     setForm({ date: today, duration_minutes: '', notes: '', reference_url: '' });
     setQuickSongIds([]);
     setQuickTechIds([]);
+    setQuickKey(newRetryKey());
     flashSaved('form');
     await loadData("Saved, but the lists couldn't be refreshed.");
   }

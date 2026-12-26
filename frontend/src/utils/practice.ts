@@ -2,6 +2,7 @@
 export interface Practice {
   startedAt: number; // milliseconds since 1970
   songIds: number[];
+  retryKey?: string; // missing from a practice saved by an older version
 }
 
 const KEY = 'fretlog.practice';
