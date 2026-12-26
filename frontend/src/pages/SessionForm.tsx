@@ -8,21 +8,6 @@ import { localDate } from '../utils/dates';
 import LibraryPicker from '../components/LibraryPicker';
 import './SessionForm.css';
 
-async function syncAttachments(
-  sessionId: number,
-  originalIds: number[],
-  selectedIds: number[],
-  attach: (sessionId: number, itemId: number) => Promise<void>,
-  detach: (sessionId: number, itemId: number) => Promise<void>
-) {
-  const toAttach = selectedIds.filter(id => !originalIds.includes(id));
-  const toDetach = originalIds.filter(id => !selectedIds.includes(id));
-  await Promise.all([
-    ...toAttach.map(itemId => attach(sessionId, itemId)),
-    ...toDetach.map(itemId => detach(sessionId, itemId)),
-  ]);
-}
-
 export default function SessionForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -41,11 +26,11 @@ export default function SessionForm() {
   const [techniques, setTechniques] = useState<Technique[]>([]);
   const [selectedSongIds, setSelectedSongIds] = useState<number[]>([]);
   const [selectedTechniqueIds, setSelectedTechniqueIds] = useState<number[]>([]);
-  const [originalSongIds, setOriginalSongIds] = useState<number[]>([]);
-  const [originalTechniqueIds, setOriginalTechniqueIds] = useState<number[]>([]);
 
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(isEditing);
+  const [loadError, setLoadError] = useState('');
+  const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
     loadLibrary();
@@ -70,12 +55,10 @@ export default function SessionForm() {
         notes: session.notes ?? '',
         reference_url: session.reference_url ?? '',
       });
-      const songIds = (session.songs ?? []).map(s => s.id);
-      const techIds = (session.techniques ?? []).map(t => t.id);
-      setSelectedSongIds(songIds);
-      setSelectedTechniqueIds(techIds);
-      setOriginalSongIds(songIds);
-      setOriginalTechniqueIds(techIds);
+      setSelectedSongIds((session.songs ?? []).map(s => s.id));
+      setSelectedTechniqueIds((session.techniques ?? []).map(t => t.id));
+    } catch (err) {
+      setLoadError((err as Error).message);
     } finally {
       setLoading(false);
     }
@@ -111,35 +94,24 @@ export default function SessionForm() {
     if (!mins || mins < 1) return;
 
     setSaving(true);
+    setSaveError('');
     try {
+      const input = {
+        date: form.date,
+        duration_minutes: mins,
+        notes: form.notes || undefined,
+        reference_url: form.reference_url || undefined,
+        song_ids: selectedSongIds,
+        technique_ids: selectedTechniqueIds,
+      };
       if (isEditing && id) {
-        const session = await sessionsApi.update(parseInt(id), {
-          date: form.date,
-          duration_minutes: mins,
-          notes: form.notes || undefined,
-          reference_url: form.reference_url || undefined,
-        });
-        await syncAttachments(
-          session.id, originalSongIds, selectedSongIds,
-          sessionsApi.attachSong, sessionsApi.detachSong
-        );
-        await syncAttachments(
-          session.id, originalTechniqueIds, selectedTechniqueIds,
-          sessionsApi.attachTechnique, sessionsApi.detachTechnique
-        );
+        await sessionsApi.update(parseInt(id), input);
       } else {
-        const session = await sessionsApi.create({
-          date: form.date,
-          duration_minutes: mins,
-          notes: form.notes || undefined,
-          reference_url: form.reference_url || undefined,
-        });
-        await Promise.all([
-          ...selectedSongIds.map(songId => sessionsApi.attachSong(session.id, songId)),
-          ...selectedTechniqueIds.map(techId => sessionsApi.attachTechnique(session.id, techId)),
-        ]);
+        await sessionsApi.create(input);
       }
       navigate('/');
+    } catch (err) {
+      setSaveError(`Couldn't save the session: ${(err as Error).message}`);
     } finally {
       setSaving(false);
     }
@@ -147,6 +119,16 @@ export default function SessionForm() {
 
   if (loading) {
     return <div className="form-loading">Loading…</div>;
+  }
+
+  // Saving replaces the session's links, so never offer it for a session that didn't load
+  if (loadError) {
+    return (
+      <div className="form-loading">
+        <div role="alert">Couldn't load the session: {loadError}</div>
+        <Link to="/" className="back-link">← Dashboard</Link>
+      </div>
+    );
   }
 
   return (
@@ -234,6 +216,8 @@ export default function SessionForm() {
             onChange={e => setForm(f => ({ ...f, reference_url: e.target.value }))}
           />
         </div>
+
+        {saveError && <div className="save-error" role="alert">{saveError}</div>}
 
         <div className="form-actions">
           <button type="submit" className="submit-btn" disabled={saving}>

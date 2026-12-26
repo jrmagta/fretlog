@@ -72,7 +72,7 @@
 - [x] **Step 10** — Session form
   - Full-page form at `/sessions/new` and `/sessions/:id/edit`
   - `LibraryPicker` combobox component for songs + techniques with inline creation
-  - Syncs attachments on edit (diffs original vs selected, attaches/detaches)
+  - Saves the session and its songs and techniques in one request
   - react-router-dom added for navigation
   - Hostname access via `jr-pc1.jrmagta.home` — `allowedHosts` in vite.config.ts
 
@@ -81,7 +81,7 @@
   - `LibraryPicker`: 16 tests (rendering, selection, inline creation)
   - `Dashboard`: 22 tests (data loading, session cards, quick log form, flash timing, timer with fake timers)
   - `SessionForm` create mode: 10 tests (rendering, submission, song attachment, inline creation)
-  - `SessionForm` edit mode: 13 tests (loading, pre-population, update vs create, syncAttachments)
+  - `SessionForm` edit mode: 13 tests (loading, pre-population, update vs create, linked songs and techniques, failures)
   - 82/82 tests passing
   - Fix: fake-timer tests use `act()+fireEvent` instead of `userEvent.click` — RTL's internal polling hangs when `setInterval` is frozen by `vi.useFakeTimers()`
 

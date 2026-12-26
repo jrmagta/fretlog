@@ -66,3 +66,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   filter: invert(0.4) sepia(0.3);
   cursor: pointer;
 }
+
+.save-error {
+  color: #e57a6a;
+  font-size: var(--body-sm);
+}

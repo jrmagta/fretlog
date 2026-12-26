@@ -14,10 +14,6 @@ vi.mock('../api/sessions', () => ({
     get: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
-    attachSong: vi.fn(),
-    detachSong: vi.fn(),
-    attachTechnique: vi.fn(),
-    detachTechnique: vi.fn(),
   },
 }));
 vi.mock('../api/songs', () => ({
@@ -57,8 +53,6 @@ beforeEach(() => {
   vi.mocked(songsApi.list).mockResolvedValue(noSongs);
   vi.mocked(techniquesApi.list).mockResolvedValue(noTechniques);
   vi.mocked(sessionsApi.create).mockResolvedValue(createdSession);
-  vi.mocked(sessionsApi.attachSong).mockResolvedValue(undefined);
-  vi.mocked(sessionsApi.attachTechnique).mockResolvedValue(undefined);
 });
 
 describe('create mode rendering', () => {
@@ -105,6 +99,8 @@ describe('form submission', () => {
       duration_minutes: 45,
       notes: undefined,
       reference_url: undefined,
+      song_ids: [],
+      technique_ids: [],
     });
   });
 
@@ -128,7 +124,7 @@ describe('form submission', () => {
 });
 
 describe('song attachment', () => {
-  it('attaches selected songs after creating session', async () => {
+  it('sends the selected songs with the session', async () => {
     vi.mocked(songsApi.list).mockResolvedValue([songBlackbird]);
     renderCreate();
 
@@ -138,25 +134,43 @@ describe('song attachment', () => {
     await userEvent.type(screen.getByLabelText(/duration/i), '30');
     await userEvent.click(screen.getByRole('button', { name: /log session/i }));
 
-    expect(sessionsApi.attachSong).toHaveBeenCalledWith(createdSession.id, songBlackbird.id);
+    expect(sessionsApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ song_ids: [songBlackbird.id] }),
+    );
   });
+});
 
-  it('does not call attachSong when no songs selected', async () => {
+describe('a failed save', () => {
+  it('shows the error, keeps what was entered, and can be retried', async () => {
+    vi.mocked(songsApi.list).mockResolvedValue([songBlackbird]);
+    vi.mocked(sessionsApi.create).mockRejectedValueOnce(new Error('offline'));
     renderCreate();
 
+    await userEvent.click(await screen.findByPlaceholderText('Add a song…'));
+    await userEvent.click(screen.getByRole('option', { name: 'Blackbird' }));
     await userEvent.type(screen.getByLabelText(/duration/i), '30');
+    await userEvent.type(screen.getByLabelText(/notes/i), 'Barre chords');
     await userEvent.click(screen.getByRole('button', { name: /log session/i }));
 
-    expect(sessionsApi.attachSong).not.toHaveBeenCalled();
+    expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+    expect(screen.getByLabelText(/duration/i)).toHaveValue(30);
+    expect(screen.getByLabelText(/notes/i)).toHaveValue('Barre chords');
+    expect(screen.getByRole('button', { name: 'Remove Blackbird' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /log session/i }));
+
+    expect(sessionsApi.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ duration_minutes: 30, notes: 'Barre chords', song_ids: [songBlackbird.id] }),
+    );
+    expect(screen.getByTestId('dashboard')).toBeInTheDocument();
   });
 });
 
 describe('inline song creation', () => {
-  it('creates a new song inline, adds it as a tag, and attaches it on submit', async () => {
+  it('creates a new song inline, adds it as a tag, and saves it with the session', async () => {
     const newSong: Song = { id: 10, title: 'Hotel California', artist: null, reference_url: null, created_at: '' };
     vi.mocked(songsApi.create).mockResolvedValue(newSong);
     vi.mocked(sessionsApi.create).mockResolvedValue({ ...createdSession, id: 7 });
-    vi.mocked(sessionsApi.attachSong).mockResolvedValue(undefined);
 
     renderCreate();
 
@@ -172,6 +186,6 @@ describe('inline song creation', () => {
     await userEvent.click(screen.getByRole('button', { name: /log session/i }));
 
     expect(songsApi.create).toHaveBeenCalledWith({ title: 'Hotel California' });
-    expect(sessionsApi.attachSong).toHaveBeenCalledWith(7, 10);
+    expect(sessionsApi.create).toHaveBeenCalledWith(expect.objectContaining({ song_ids: [10] }));
   });
 });

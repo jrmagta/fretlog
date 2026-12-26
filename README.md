@@ -105,10 +105,10 @@ podman-compose exec db psql -U fretlog -d fretlog -c \
 |---|---|---|
 | GET | `/api/health` | Health check |
 | GET | `/api/sessions` | List sessions with songs + techniques (paginated) |
-| POST | `/api/sessions` | Create a session |
+| POST | `/api/sessions` | Create a session with its songs and techniques (`song_ids`, `technique_ids`) |
 | GET | `/api/sessions/stats` | Streak, weekly + monthly totals |
 | GET | `/api/sessions/:id` | Get session with songs + techniques |
-| PUT | `/api/sessions/:id` | Update a session |
+| PUT | `/api/sessions/:id` | Update a session with its songs and techniques (`song_ids`, `technique_ids`) |
 | DELETE | `/api/sessions/:id` | Delete a session |
 | POST | `/api/sessions/:id/songs/:songId` | Attach a song to a session |
 | DELETE | `/api/sessions/:id/songs/:songId` | Detach a song from a session |

@@ -13,11 +13,35 @@ All endpoints are prefixed with `/api`. The backend runs on port 3000; the Vite 
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/sessions` | List sessions with linked songs + techniques, paginated |
-| POST | `/api/sessions` | Create a session |
+| POST | `/api/sessions` | Create a session with its songs and techniques |
 | GET | `/api/sessions/stats` | Streak, weekly total, monthly total |
 | GET | `/api/sessions/:id` | Get a session with linked songs + techniques |
-| PUT | `/api/sessions/:id` | Update a session |
+| PUT | `/api/sessions/:id` | Update a session with its songs and techniques |
 | DELETE | `/api/sessions/:id` | Delete a session (cascades join rows) |
+
+### `POST /api/sessions` and `PUT /api/sessions/:id`
+
+One request saves the session and its songs and techniques in one database transaction. If any part fails, nothing is created or changed.
+
+```json
+{
+  "date": "2026-04-17",
+  "duration_minutes": 45,
+  "notes": "Worked on barre chords",
+  "reference_url": "https://example.com/lesson",
+  "song_ids": [1, 4],
+  "technique_ids": [2]
+}
+```
+
+| Field | Required | Description |
+|---|---|---|
+| `duration_minutes` | Yes | At least 1 |
+| `date` | On `PUT` | `YYYY-MM-DD`. `POST` defaults to the current UTC date |
+| `notes`, `reference_url` | No | `PUT` clears them when they are left out |
+| `song_ids`, `technique_ids` | No | The session's complete list: `PUT` removes links that are not in it, and `[]` removes them all. When left out, `PUT` keeps the current links and `POST` adds none. Duplicates are ignored |
+
+The request returns 400 if a list is not an array of positive integers, or names a song or technique that does not exist. It also returns 400 for a deleted one, unless the session already has it. `POST` returns 201 and `PUT` returns 200, with the session without its `songs` and `techniques`. `PUT` returns 404 if the session does not exist.
 
 ### `GET /api/sessions`
 
@@ -86,6 +110,8 @@ The streak resets if the most recent session is not from `today` or the day befo
 `songs` and `techniques` are included on `GET /api/sessions` and `GET /api/sessions/:id`, not on the `POST` and `PUT` responses. Each is an empty array when the session has none. Songs are sorted by title and techniques by name. Ones that were later deleted from the library are still included.
 
 ## Session ↔ Song/Technique attachments
+
+These change one link at a time. To save a session together with its links, send `song_ids` and `technique_ids` in the session request.
 
 | Method | Path | Description |
 |---|---|---|

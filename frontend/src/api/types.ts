@@ -43,13 +43,12 @@ export interface CreateSessionInput {
   duration_minutes: number;
   notes?: string;
   reference_url?: string;
+  song_ids?: number[];
+  technique_ids?: number[];
 }
 
-export interface UpdateSessionInput {
+export interface UpdateSessionInput extends CreateSessionInput {
   date: string;
-  duration_minutes: number;
-  notes?: string;
-  reference_url?: string;
 }
 
 export interface CreateSongInput {

@@ -417,6 +417,103 @@ describe('PUT /api/sessions/:id', () => {
   });
 });
 
+describe('saving a session with its songs and techniques', () => {
+  const create = async (path: string, body: object) =>
+    (await request(app).post(path).send(body)).body;
+  const list = async () => (await request(app).get('/api/sessions')).body.data;
+  const linked = (session: { songs: { id: number }[]; techniques: { id: number }[] }) => ({
+    songs: session.songs.map(s => s.id),
+    techniques: session.techniques.map(t => t.id),
+  });
+
+  async function library() {
+    return {
+      blackbird: await create('/api/songs', { title: 'Blackbird' }),
+      yesterday: await create('/api/songs', { title: 'Yesterday' }),
+      bend: await create('/api/techniques', { name: 'Bending' }),
+      slide: await create('/api/techniques', { name: 'Slide' }),
+    };
+  }
+
+  it('creates the session and its links in one request', async () => {
+    const { blackbird, bend } = await library();
+
+    const res = await request(app).post('/api/sessions').send({
+      duration_minutes: 30, song_ids: [blackbird.id, blackbird.id], technique_ids: [bend.id],
+    });
+
+    expect(res.status).toBe(201);
+    expect((await list()).map(linked)).toEqual([{ songs: [blackbird.id], techniques: [bend.id] }]);
+  });
+
+  it('replaces the links on update, and keeps them when the lists are left out', async () => {
+    const { blackbird, yesterday, bend, slide } = await library();
+    const session = await create('/api/sessions', {
+      duration_minutes: 30, song_ids: [blackbird.id], technique_ids: [bend.id],
+    });
+    const put = (body: object) =>
+      request(app).put(`/api/sessions/${session.id}`).send({ date: session.date, duration_minutes: 40, ...body });
+
+    expect((await put({ song_ids: [yesterday.id], technique_ids: [slide.id] })).status).toBe(200);
+    expect((await list()).map(linked)).toEqual([{ songs: [yesterday.id], techniques: [slide.id] }]);
+
+    expect((await put({})).status).toBe(200);
+    expect((await list()).map(linked)).toEqual([{ songs: [yesterday.id], techniques: [slide.id] }]);
+
+    expect((await put({ song_ids: [], technique_ids: [] })).status).toBe(200);
+    expect((await list()).map(linked)).toEqual([{ songs: [], techniques: [] }]);
+  });
+
+  it('keeps a linked song and technique that were since deleted from the library', async () => {
+    const { blackbird, bend } = await library();
+    const links = { song_ids: [blackbird.id], technique_ids: [bend.id] };
+    const session = await create('/api/sessions', { duration_minutes: 30, ...links });
+    await request(app).delete(`/api/songs/${blackbird.id}`);
+    await request(app).delete(`/api/techniques/${bend.id}`);
+
+    const res = await request(app)
+      .put(`/api/sessions/${session.id}`)
+      .send({ date: session.date, duration_minutes: 40, ...links });
+
+    expect(res.status).toBe(200);
+    expect((await list()).map(linked)).toEqual([{ songs: [blackbird.id], techniques: [bend.id] }]);
+  });
+
+  it.each([
+    ['an unknown song id', { song_ids: [99999] }],
+    ['an unknown technique id', { technique_ids: [99999] }],
+    ['an id too large for the column', { song_ids: [3000000000] }],
+    ['an id that is not a number', { song_ids: ['abc'] }],
+    ['a list that is not an array', { technique_ids: 1 }],
+  ])('rejects %s without creating or changing a session', async (_name, bad) => {
+    const { blackbird, bend } = await library();
+    const good = { song_ids: [blackbird.id], technique_ids: [bend.id] };
+    const session = await create('/api/sessions', { duration_minutes: 30, notes: 'Before', ...good });
+    const before = await list();
+
+    const post = await request(app).post('/api/sessions').send({ duration_minutes: 20, ...good, ...bad });
+    const put = await request(app)
+      .put(`/api/sessions/${session.id}`)
+      .send({ date: '2026-01-01', duration_minutes: 99, notes: 'After', song_ids: [], technique_ids: [], ...bad });
+
+    expect(post.status).toBe(400);
+    expect(put.status).toBe(400);
+    expect(await list()).toEqual(before);
+  });
+
+  it('rejects a deleted song or technique that is newly added', async () => {
+    const { blackbird, bend } = await library();
+    await request(app).delete(`/api/songs/${blackbird.id}`);
+    await request(app).delete(`/api/techniques/${bend.id}`);
+
+    for (const links of [{ song_ids: [blackbird.id] }, { technique_ids: [bend.id] }]) {
+      const res = await request(app).post('/api/sessions').send({ duration_minutes: 30, ...links });
+      expect(res.status).toBe(400);
+    }
+    expect(await list()).toEqual([]);
+  });
+});
+
 describe('DELETE /api/sessions/:id', () => {
   it('deletes a session', async () => {
     const created = await request(app).post('/api/sessions').send({ duration_minutes: 30 });
