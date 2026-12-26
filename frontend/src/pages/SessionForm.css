@@ -166,6 +166,12 @@
   color: var(--on-surface);
 }
 
+button.cancel-link {
+  padding: 0;
+  background: none;
+  border: none;
+}
+
 @media (max-width: 480px) {
   .form-row-2 {
     flex-direction: column;

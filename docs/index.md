@@ -62,7 +62,7 @@ Fretlog is then available to devices on your tailnet at `https://<machine>.<tail
 - At most 10 artists are searched at a time
 - Each suggestion says why it is there. **Add to library** saves it with its album and cover art; **Not for me** hides it for good
 - Songs already in the library are left out. A library song with no artist hides every suggestion with the same title
-- Your browser sends the artist or genre names to Apple
+- Your browser sends the artist names, or search words for your genres, to Apple
 
 **Albums and cover art**
 

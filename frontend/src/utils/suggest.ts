@@ -173,9 +173,15 @@ async function byArtist(source: Source, genres: string[]) {
     });
 }
 
-// iTunes cannot search by genre alone, so this searches for the word and keeps the matches
+// Genres whose own name finds no songs in them, with a term that does
+const GENRE_TERMS = new Map([
+  ['Alternative', 'alternative rock'],
+  ['Blues', 'electric blues'],
+]);
+
+// iTunes cannot search by genre alone, so this searches for words and keeps the matches
 async function byGenre(genre: string) {
-  const results = await searchSongs({ term: genre, limit: SEARCH_LIMIT });
+  const results = await searchSongs({ term: GENRE_TERMS.get(genre) ?? genre, limit: SEARCH_LIMIT });
   const genreOf = genreMatcher([genre]);
   return results
     .filter(genreOf)
