@@ -101,6 +101,7 @@ describe('form submission', () => {
       reference_url: undefined,
       song_ids: [],
       technique_ids: [],
+      retry_key: expect.any(String),
     });
   });
 
@@ -163,6 +164,32 @@ describe('a failed save', () => {
       expect.objectContaining({ duration_minutes: 30, notes: 'Barre chords', song_ids: [songBlackbird.id] }),
     );
     expect(screen.getByTestId('dashboard')).toBeInTheDocument();
+  });
+});
+
+describe('retry keys', () => {
+  async function submit() {
+    await userEvent.click(screen.getByRole('button', { name: /log session/i }));
+  }
+
+  it('reuses the key when retrying a changed entry, and uses a new one for a new session', async () => {
+    vi.mocked(sessionsApi.create).mockRejectedValueOnce(new Error('offline'));
+    const first = renderCreate();
+    await userEvent.type(screen.getByLabelText(/duration/i), '30');
+    await submit();
+    await userEvent.type(screen.getByLabelText(/notes/i), 'Barre chords');
+    await submit();
+    first.unmount();
+
+    renderCreate();
+    await userEvent.type(screen.getByLabelText(/duration/i), '30');
+    await submit();
+
+    const [failed, retried, next] = vi.mocked(sessionsApi.create).mock.calls.map(([input]) => input);
+    expect(failed.retry_key).toEqual(expect.any(String));
+    expect(retried).toMatchObject({ notes: 'Barre chords', retry_key: failed.retry_key });
+    expect(next.retry_key).toEqual(expect.any(String));
+    expect(next.retry_key).not.toBe(failed.retry_key);
   });
 });
 
