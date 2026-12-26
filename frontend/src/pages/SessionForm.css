@@ -11,6 +11,29 @@
   letter-spacing: 0.04em;
 }
 
+/* Load failures */
+.load-error {
+  margin-bottom: 0.75rem;
+}
+
+.retry-btn {
+  display: block;
+  margin-bottom: 1.25rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--primary);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--primary);
+  font-family: 'Manrope', sans-serif;
+  font-size: var(--body-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.session-form .retry-btn {
+  margin-bottom: 0;
+}
+
 /* Header */
 .form-header {
   margin-bottom: 3rem;
