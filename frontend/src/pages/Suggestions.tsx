@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { songsApi } from '../api/songs';
 import { suggestionsApi, type Preferences, type SuggestionContext } from '../api/suggestions';
-import { chooseSources, findSuggestions, isSameSong, type Found, type Suggestion } from '../utils/suggest';
+import { chooseSources, findSuggestions, SongIndex, type Found, type Suggestion } from '../utils/suggest';
 import type { Song } from '../api/types';
 import './Library.css';
 import './Suggestions.css';
@@ -122,6 +122,14 @@ export default function Suggestions() {
     return () => { stale = true; };
   }, [preferences, history, attempt]);
 
+  const library = loaded.status === 'ready' ? loaded.library : undefined;
+  const dismissed = loaded.status === 'ready' ? loaded.context.dismissed : undefined;
+  const shown = useMemo(() => {
+    if (!found || !library || !dismissed) return [];
+    const known = new SongIndex([...library, ...dismissed]);
+    return found.suggestions.filter(s => !known.has(s.keys)).slice(0, SHOWN);
+  }, [found, library, dismissed]);
+
   async function savePreferences(next: Preferences) {
     const saved = await suggestionsApi.savePreferences(next);
     setLoaded(l => l.status === 'ready' ? { ...l, context: { ...l.context, preferences: saved } } : l);
@@ -162,8 +170,7 @@ export default function Suggestions() {
 
   function results() {
     if (loaded.status !== 'ready') return null;
-    const { context, library } = loaded;
-    if (!context.preferences) return null;
+    if (!loaded.context.preferences) return null;
 
     if (!found) return <div className="sessions-empty">Searching…</div>;
     if (found.searches === 0) {
@@ -175,8 +182,6 @@ export default function Suggestions() {
       );
     }
 
-    const known = [...library, ...context.dismissed];
-    const shown = found.suggestions.filter(s => !known.some(k => isSameSong(k, s))).slice(0, SHOWN);
     const retry = (
       <button type="button" className="library-add-toggle" onClick={() => setAttempt(a => a + 1)}>
         Try again

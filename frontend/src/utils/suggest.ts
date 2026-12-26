@@ -17,6 +17,7 @@ export interface Suggestion {
   cover_art_url: string;
   thumbnail: string;
   reason: string;
+  keys: SongKeys;
 }
 
 interface SongName {
@@ -43,18 +44,53 @@ const artistKeys = (credit: string) =>
 
 // iTunes lists releases of one recording as "Song (Remastered 2009)", "Song - Live" and so on
 const VERSION = String.raw`\b(?:remaster(?:ed)?|live|version|edit|mix|mono|stereo|demo|bonus|feat)\b`;
-const titleKey = (title: string) => fold(
-  title
-    .replace(new RegExp(String.raw`\s*[([][^)\]]*${VERSION}[^)\]]*[)\]]`, 'gi'), '')
-    .replace(new RegExp(String.raw`\s+-\s+.*${VERSION}.*$`, 'i'), '')
-);
+const BRACKETED_VERSION = new RegExp(String.raw`\s*[([][^)\]]*${VERSION}[^)\]]*[)\]]`, 'gi');
+const DASHED_VERSION = new RegExp(String.raw`\s+-\s+.*${VERSION}.*$`, 'i');
+const titleKey = (title: string) => fold(title.replace(BRACKETED_VERSION, '').replace(DASHED_VERSION, ''));
 
-// A song without an artist, such as one added while logging a session, matches by title
-export function isSameSong(known: SongName, pick: { title: string; artist: string }) {
-  if (titleKey(known.title) !== titleKey(pick.title)) return false;
-  if (!known.artist?.trim()) return true;
-  const picked = artistKeys(pick.artist);
-  return artistKeys(known.artist).some(k => picked.includes(k));
+// What two songs are compared by, worked out once for each song
+interface SongKeys {
+  title: string;
+  artists: string[] | null; // null when the song has no artist
+}
+
+const songKeys = ({ title, artist }: SongName): SongKeys => ({
+  title: titleKey(title),
+  artists: artist?.trim() ? artistKeys(artist) : null,
+});
+
+const keysBySong = new WeakMap<SongName, SongKeys>();
+
+function keysOf(song: SongName) {
+  const keys = keysBySong.get(song) ?? songKeys(song);
+  keysBySong.set(song, keys);
+  return keys;
+}
+
+// Songs by title key, so that looking one up does not mean comparing it with every song.
+// A song without an artist, such as one added while logging a session, matches by title.
+export class SongIndex {
+  private artistsByTitle = new Map<string, Set<string> | 'any artist'>();
+
+  constructor(songs: SongName[] = []) {
+    for (const song of songs) this.add(keysOf(song));
+  }
+
+  add({ title, artists }: SongKeys) {
+    const found = this.artistsByTitle.get(title) ?? new Set<string>();
+    if (found === 'any artist' || !artists) {
+      this.artistsByTitle.set(title, 'any artist');
+    } else {
+      for (const artist of artists) found.add(artist);
+      this.artistsByTitle.set(title, found);
+    }
+  }
+
+  has({ title, artists }: SongKeys) {
+    const found = this.artistsByTitle.get(title);
+    if (!found) return false;
+    return found === 'any artist' || Boolean(artists?.some(a => found.has(a)));
+  }
 }
 
 // ── Choosing what to search for ──────────────────────────────────────────────
@@ -88,10 +124,14 @@ function artistReason({ artist, favorite, lastPracticed }: Source) {
   return `${artist} is one of your favorite artists${practiced ? ` and you ${practiced}` : ''}`;
 }
 
-const chosenGenre = (result: SearchResult, genres: string[]) => {
-  const found = ` ${fold(result.primaryGenreName ?? '')} `;
-  return genres.find(g => found.includes(` ${fold(g)} `));
-};
+// Returns a function that names the chosen genre a result is in, if any
+function genreMatcher(genres: string[]) {
+  const chosen = genres.map(genre => ({ genre, words: ` ${fold(genre)} ` }));
+  return (result: SearchResult) => {
+    const found = ` ${fold(result.primaryGenreName ?? '')} `;
+    return chosen.find(c => found.includes(c.words))?.genre;
+  };
+}
 
 function toSuggestion(r: SearchResult, reason: string): Suggestion[] {
   return r.trackName && r.artistName && r.artworkUrl100
@@ -102,21 +142,32 @@ function toSuggestion(r: SearchResult, reason: string): Suggestion[] {
         cover_art_url: fullSizeArt(r.artworkUrl100),
         thumbnail: r.artworkUrl100,
         reason,
+        keys: songKeys({ title: r.trackName, artist: r.artistName }),
       }]
     : [];
 }
 
 function unique(suggestions: Suggestion[]) {
-  return suggestions.filter((s, i) => !suggestions.slice(0, i).some(earlier => isSameSong(earlier, s)));
+  const seen = new SongIndex();
+  return suggestions.filter(({ keys }) => {
+    const repeat = seen.has(keys);
+    seen.add(keys);
+    return !repeat;
+  });
 }
 
+// The most iTunes returns for one search. It matches the term against more than artist names
+// even when asked not to, so an artist named by an ordinary word can be far down the list.
+const SEARCH_LIMIT = '200';
+
 async function byArtist(source: Source, genres: string[]) {
-  const results = await searchSongs({ term: source.artist, attribute: 'artistTerm', limit: '25' });
+  const results = await searchSongs({ term: source.artist, attribute: 'artistTerm', limit: SEARCH_LIMIT });
+  const genreOf = genreMatcher(genres);
   const key = artistKey(source.artist);
   return results
     .filter(r => r.artistName && artistKeys(r.artistName).includes(key))
     .flatMap(r => {
-      const genre = chosenGenre(r, genres);
+      const genre = genreOf(r);
       const reason = artistReason(source) + (genre ? `; matches your genre ${genre}` : '');
       return toSuggestion(r, reason).map(suggestion => ({ suggestion, inGenre: Boolean(genre) }));
     });
@@ -124,9 +175,10 @@ async function byArtist(source: Source, genres: string[]) {
 
 // iTunes cannot search by genre alone, so this searches for the word and keeps the matches
 async function byGenre(genre: string) {
-  const results = await searchSongs({ term: genre, limit: '200' });
+  const results = await searchSongs({ term: genre, limit: SEARCH_LIMIT });
+  const genreOf = genreMatcher([genre]);
   return results
-    .filter(r => chosenGenre(r, [genre]))
+    .filter(genreOf)
     .flatMap(r => toSuggestion(r, `Matches your genre ${genre}`))
     .map(suggestion => ({ suggestion, inGenre: true }));
 }
