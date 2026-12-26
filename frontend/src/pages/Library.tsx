@@ -228,6 +228,7 @@ export default function Library({ type }: { type: LibraryType }) {
         </Link>
         <nav className="library-nav">
           <Link to="/sessions" className="library-nav-link">History</Link>
+          <Link to="/suggestions" className="library-nav-link">Suggestions</Link>
           <Link to={config.otherPath} className="library-nav-link">{config.otherLabel}</Link>
         </nav>
       </header>

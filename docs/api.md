@@ -193,6 +193,36 @@ All four return 404 if the song doesn't exist or has been deleted.
 
 `POST` and `PUT` need a `name` and exactly one of `content` (pasted text) or `url` (an `http` or `https` link). `tuning`, `capo` (0 to 24) and `notes` are optional. Anything else returns 400. A request can be up to 1 MB.
 
+## Suggestions
+
+The app picks the songs in the browser: it searches the iTunes Search API directly, and uses these endpoints for what the server remembers.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/suggestions/context` | Preferences, practiced artists and dismissed songs |
+| PUT | `/api/suggestions/preferences` | Save the answers to the preference questions |
+| POST | `/api/suggestions/dismissed` | Remember a song marked **Not for me** |
+
+### `GET /api/suggestions/context`
+
+```json
+{
+  "preferences": { "artists": ["Muse"], "genres": ["Rock"] },
+  "history_artists": [{ "artist": "Blur", "last_practiced": "2026-05-02" }],
+  "dismissed": [{ "title": "Creep", "artist": "Radiohead" }]
+}
+```
+
+`preferences` is `null` until the questions are answered or skipped. `history_artists` are the artists of songs in any session, most recently practiced first, including songs since deleted from the library.
+
+### `PUT /api/suggestions/preferences`
+
+Body: `{ "artists": [...], "genres": [...] }`. Both are required, and each holds up to 20 names of up to 100 characters. Names are trimmed, and blanks and repeats (ignoring case) are dropped. Empty lists record that the questions were skipped. Returns the saved preferences, or 400.
+
+### `POST /api/suggestions/dismissed`
+
+Body: `{ "title": "...", "artist": "..." }`, both required. Returns 204, also when the song was already dismissed.
+
 ## Techniques
 
 | Method | Path | Description |

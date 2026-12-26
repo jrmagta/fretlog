@@ -10,6 +10,7 @@ Log your practice sessions, track songs and techniques, and see your streaks and
 - **Manual quick-log** — enter duration, date, songs, techniques, notes, and a reference URL directly from the dashboard
 - **Song & technique library** — reusable library with inline add, edit, and delete; soft-delete preserves historical session data
 - **Albums and cover art** — find a song's cover art with the iTunes Search API, no key needed
+- **Song suggestions** — songs to practice, picked from your favorite artists, genres and practice history with the iTunes Search API
 - **Guitar tabs** — attach pasted tabs or links to a song and read them while practicing
 - **Session history** — paginated list, expand a row to see full detail, edit or delete inline
 - **Stats** — practice streak, weekly total, monthly total
@@ -120,6 +121,9 @@ podman-compose exec db psql -U fretlog -d fretlog -c \
 | GET | `/api/songs/:id` | Get a song |
 | PUT | `/api/songs/:id` | Update a song |
 | DELETE | `/api/songs/:id` | Soft-delete a song |
+| GET | `/api/suggestions/context` | Preferences, practiced artists and dismissed songs |
+| PUT | `/api/suggestions/preferences` | Save favorite artists and genres |
+| POST | `/api/suggestions/dismissed` | Mark a suggestion Not for me |
 | GET | `/api/techniques` | List techniques |
 | POST | `/api/techniques` | Create a technique |
 | GET | `/api/techniques/:id` | Get a technique |

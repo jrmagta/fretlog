@@ -19,7 +19,7 @@ afterAll(async () => { await teardownTestDb(); });
 
 describe('migrate', () => {
   it('upgrades a v1.0.0 database and keeps its data', async () => {
-    await pool.query('DROP TABLE song_tabs, schema_migrations'); // v1.0.0 had neither
+    await pool.query('DROP TABLE song_tabs, suggestion_preferences, dismissed_suggestions, schema_migrations'); // v1.0.0 had none
     await pool.query('ALTER TABLE songs DROP COLUMN IF EXISTS album, DROP COLUMN IF EXISTS cover_art_url');
     await pool.query('ALTER TABLE sessions DROP COLUMN IF EXISTS retry_key');
     await pool.query("INSERT INTO songs (title) VALUES ('Practice Piece')");
@@ -31,6 +31,7 @@ describe('migrate', () => {
     await pool.query("INSERT INTO song_tabs (song_id, name, content) SELECT id, 'Intro', 'e|--0--|' FROM songs");
     expect(await appliedMigrations()).toEqual([
       '001_initial.sql', '002_song_tabs.sql', '003_songs_album_cover.sql', '004_session_retry_key.sql',
+      '005_suggestions.sql',
     ]);
   });
 

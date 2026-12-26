@@ -2,7 +2,7 @@
 
 ## Overview
 
-Fretlog has six main tables. Sessions are the core entity. Songs and techniques are library items that get linked to sessions via join tables. Both songs and techniques support soft-delete so that historical session data is never broken.
+Fretlog has eight main tables. Sessions are the core entity. Songs and techniques are library items that get linked to sessions via join tables. Both songs and techniques support soft-delete so that historical session data is never broken.
 
 ## Tables
 
@@ -81,6 +81,27 @@ Join table linking sessions to techniques.
 |---|---|---|
 | `session_id` | `INTEGER` | FK → `sessions(id)`, cascades on session delete |
 | `technique_id` | `INTEGER` | FK → `techniques(id)`, no cascade |
+
+### `suggestion_preferences`
+
+The answers to the song suggestion questions. It holds at most one row, because there are no user accounts.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `BOOLEAN` | Primary key, always `TRUE` |
+| `artists` | `TEXT[]` | Favorite artists |
+| `genres` | `TEXT[]` | Favorite genres, named as iTunes names them |
+
+### `dismissed_suggestions`
+
+Suggested songs marked **Not for me**. Title and artist are unique together, ignoring case.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `SERIAL` | Primary key |
+| `title` | `TEXT` | As iTunes listed it |
+| `artist` | `TEXT` | As iTunes listed it |
+| `dismissed_at` | `TIMESTAMPTZ` | When it was dismissed |
 
 ## Migrations
 

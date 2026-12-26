@@ -568,6 +568,8 @@ export default function Dashboard() {
                 <Link to="/songs" className="view-all-link">Songs</Link>
                 <span className="library-links-sep">·</span>
                 <Link to="/techniques" className="view-all-link">Techniques</Link>
+                <span className="library-links-sep">·</span>
+                <Link to="/suggestions" className="view-all-link">Suggestions</Link>
               </div>
             </div>
           )}
