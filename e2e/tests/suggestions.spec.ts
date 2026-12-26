@@ -55,3 +55,28 @@ test('answer the questions, add a pick, dismiss one, and reload', async ({ page 
     .toHaveAttribute('src', 'https://art.example/Wanted/600x600bb.png');
   await expect(page.getByText('Nobody')).toHaveCount(2);
 });
+
+test('text buttons do not get the light browser default box', async ({ page }) => {
+  await createSong({ title: 'Owned', artist: 'Nobody' });
+  const expectPlain = async (name: string) => {
+    const button = page.getByRole('button', { name, exact: true }).first();
+    await button.hover();
+    await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(button).toHaveCSS('border-top-width', '0px');
+  };
+
+  await page.goto('/suggestions');
+  await expectPlain('Skip');
+  await page.getByLabel('Favorite artists').fill('Nobody');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expectPlain('Not for me');
+  await page.getByRole('button', { name: 'Edit preferences' }).click();
+  await expectPlain('Cancel');
+
+  await page.goto('/songs');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expectPlain('Cancel');
+  await page.getByRole('button', { name: 'Find cover art' }).click();
+  await page.getByRole('button', { name: 'Use cover art from Practice Album by Nobody' }).first().click();
+  await expectPlain('Clear');
+});

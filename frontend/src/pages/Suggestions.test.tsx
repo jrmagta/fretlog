@@ -150,6 +150,24 @@ describe('suggestions', () => {
     expect(await pick('So What by Miles Davis')).toHaveTextContent('Matches your genre Jazz');
   });
 
+  // Searching iTunes for these two names finds no songs in the genre
+  it.each([
+    ['Blues', 'electric blues'],
+    ['Alternative', 'alternative rock'],
+  ])('searches for %s with a term that finds songs in it', async (genre, term) => {
+    const { searches } = renderPage({
+      preferences: { artists: [], genres: [genre] },
+      itunes: {
+        [genre]: [track(genre, 'Someone', 'Pop')],
+        [term]: [track('In Genre', 'A Band', genre), track('Out Of Genre', 'A Band', 'Pop')],
+      },
+    });
+
+    expect(await pick('In Genre by A Band')).toHaveTextContent(`Matches your genre ${genre}`);
+    expect(picks()).toEqual(['In Genre by A Band']);
+    expect(searches).toEqual([term]);
+  });
+
   it('leaves out library songs, dismissed songs and repeats', async () => {
     renderPage({
       preferences: likes('The Beatles'),
