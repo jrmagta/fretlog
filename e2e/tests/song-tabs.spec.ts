@@ -74,7 +74,7 @@ test('read a tab while the timer runs, reload, and save the session with its son
 
   await page.goto('/sessions');
   await page.getByRole('article').first().click();
-  await expect(page.getByText('Practice Piece')).toBeVisible();
+  await expect(page.locator('.history-detail').getByText('Practice Piece')).toBeVisible();
 });
 
 test('add the first tab during practice without losing the timer', async ({ page }) => {

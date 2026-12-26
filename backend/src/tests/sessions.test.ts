@@ -176,6 +176,54 @@ describe('GET /api/sessions', () => {
   });
 });
 
+describe('GET /api/sessions — linked songs and techniques', () => {
+  const create = async (path: string, body: object) =>
+    (await request(app).post(path).send(body)).body;
+  const link = (sessionId: number, kind: 'songs' | 'techniques', id: number) =>
+    request(app).post(`/api/sessions/${sessionId}/${kind}/${id}`);
+  const names = (session: { songs: { title: string }[]; techniques: { name: string }[] }) => ({
+    songs: session.songs.map(s => s.title),
+    techniques: session.techniques.map(t => t.name),
+  });
+
+  it('returns each session in the page with its own links, soft-deleted ones included', async () => {
+    const older = await create('/api/sessions', { date: '2026-01-01', duration_minutes: 10 });
+    const bare = await create('/api/sessions', { date: '2026-01-02', duration_minutes: 20 });
+    const newer = await create('/api/sessions', { date: '2026-01-03', duration_minutes: 30 });
+    const wish = await create('/api/songs', { title: 'Wish You Were Here' });
+    const blackbird = await create('/api/songs', { title: 'Blackbird', artist: 'The Beatles' });
+    const bend = await create('/api/techniques', { name: 'Bending', category: 'left hand' });
+    const slide = await create('/api/techniques', { name: 'Slide' });
+
+    await link(newer.id, 'songs', wish.id);
+    await link(newer.id, 'songs', blackbird.id);
+    await link(newer.id, 'techniques', slide.id);
+    await link(older.id, 'songs', blackbird.id);
+    await link(older.id, 'techniques', bend.id);
+    await request(app).delete(`/api/songs/${blackbird.id}`);
+    await request(app).delete(`/api/techniques/${bend.id}`);
+
+    const res = await request(app).get('/api/sessions');
+
+    expect(res.body.data.map(names)).toEqual([
+      { songs: ['Blackbird', 'Wish You Were Here'], techniques: ['Slide'] },
+      { songs: [], techniques: [] },
+      { songs: ['Blackbird'], techniques: ['Bending'] },
+    ]);
+    expect(res.body.data[2].songs[0]).toEqual({
+      id: blackbird.id, title: 'Blackbird', artist: 'The Beatles', reference_url: null,
+    });
+    expect(res.body.data[2].techniques[0]).toEqual({
+      id: bend.id, name: 'Bending', category: 'left hand', reference_url: null,
+    });
+
+    const page = await request(app).get('/api/sessions?limit=1&offset=2');
+    expect(page.body.data.map((s: { id: number }) => s.id)).toEqual([older.id]);
+    expect(page.body.data.map(names)).toEqual([{ songs: ['Blackbird'], techniques: ['Bending'] }]);
+    expect(bare.id).toBe(res.body.data[1].id);
+  });
+});
+
 describe('GET /api/sessions/:id', () => {
   it('returns a session with empty songs and techniques', async () => {
     const created = await request(app).post('/api/sessions').send({ duration_minutes: 60 });

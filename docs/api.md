@@ -12,7 +12,7 @@ All endpoints are prefixed with `/api`. The backend runs on port 3000; the Vite 
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/sessions` | List sessions, paginated |
+| GET | `/api/sessions` | List sessions with linked songs + techniques, paginated |
 | POST | `/api/sessions` | Create a session |
 | GET | `/api/sessions/stats` | Streak, weekly total, monthly total |
 | GET | `/api/sessions/:id` | Get a session with linked songs + techniques |
@@ -32,12 +32,14 @@ Response:
 
 ```json
 {
-  "data": [ /* Session objects */ ],
+  "data": [ /* Session objects, each with songs and techniques */ ],
   "total": 42,
   "limit": 20,
   "offset": 0
 }
 ```
+
+Sessions are ordered newest first, by `date` and then `created_at`.
 
 ### `GET /api/sessions/stats`
 
@@ -73,15 +75,15 @@ The streak resets if the most recent session is not from `today` or the day befo
   "reference_url": "https://example.com/lesson",
   "created_at": "2026-04-17T10:00:00.000Z",
   "songs": [
-    { "id": 1, "title": "Blackbird", "artist": "The Beatles", "reference_url": null, "created_at": "..." }
+    { "id": 1, "title": "Blackbird", "artist": "The Beatles", "reference_url": null }
   ],
   "techniques": [
-    { "id": 2, "name": "Fingerpicking", "category": "right hand", "reference_url": null, "created_at": "..." }
+    { "id": 2, "name": "Fingerpicking", "category": "right hand", "reference_url": null }
   ]
 }
 ```
 
-`songs` and `techniques` are only included on `GET /api/sessions/:id`.
+`songs` and `techniques` are included on `GET /api/sessions` and `GET /api/sessions/:id`, not on the `POST` and `PUT` responses. Each is an empty array when the session has none. Songs are sorted by title and techniques by name. Ones that were later deleted from the library are still included.
 
 ## Session ↔ Song/Technique attachments
 
