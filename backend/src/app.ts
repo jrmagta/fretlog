@@ -4,6 +4,7 @@ import cors from 'cors';
 import { pool } from './db';
 import sessionsRouter from './routes/sessions';
 import songsRouter from './routes/songs';
+import suggestionsRouter from './routes/suggestions';
 import tabsRouter from './routes/tabs';
 import techniquesRouter from './routes/techniques';
 import testRouter from './routes/test';
@@ -17,6 +18,7 @@ app.use('/api/sessions', sessionsRouter);
 app.use('/api/songs', songsRouter);
 app.use('/api/songs/:songId/tabs', tabsRouter);
 app.use('/api/techniques', techniquesRouter);
+app.use('/api/suggestions', suggestionsRouter);
 
 if (process.env.NODE_ENV === 'test') {
   app.use('/api/test', testRouter);

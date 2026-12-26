@@ -61,7 +61,7 @@ describe('preference questions', () => {
   it('saves the answers and suggests from them', async () => {
     const { writes } = renderPage({ preferences: null, itunes: { Muse: [track('Starlight', 'Muse')] } });
 
-    await user.type(await screen.findByLabelText('Favorite artists'), 'Muse, Blur');
+    await user.type(await screen.findByLabelText('Favorite artists'), 'Muse{Enter}Blur');
     await user.click(screen.getByRole('checkbox', { name: 'Rock' }));
     await user.click(button('Save'));
 
