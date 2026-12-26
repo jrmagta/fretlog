@@ -32,7 +32,7 @@ const mockSession: Session = {
   notes: 'Good practice',
   reference_url: null,
   created_at: '',
-  songs: [{ id: 1, title: 'Blackbird', artist: null, reference_url: null, created_at: '' }],
+  songs: [{ id: 1, title: 'Blackbird', artist: null, album: null, cover_art_url: null, reference_url: null, created_at: '' }],
   techniques: [{ id: 2, name: 'Fingerpicking', category: null, reference_url: null, created_at: '' }],
 };
 
@@ -54,8 +54,8 @@ beforeEach(() => {
   vi.mocked(sessionsApi.get).mockResolvedValue(mockSession);
   // Library: song 1 (Blackbird, originally linked) + song 3 (Yesterday, not linked)
   vi.mocked(songsApi.list).mockResolvedValue([
-    { id: 1, title: 'Blackbird', artist: null, reference_url: null, created_at: '' },
-    { id: 3, title: 'Yesterday', artist: null, reference_url: null, created_at: '' },
+    { id: 1, title: 'Blackbird', artist: null, album: null, cover_art_url: null, reference_url: null, created_at: '' },
+    { id: 3, title: 'Yesterday', artist: null, album: null, cover_art_url: null, reference_url: null, created_at: '' },
   ]);
   // Library: technique 2 (Fingerpicking, originally linked)
   vi.mocked(techniquesApi.list).mockResolvedValue([

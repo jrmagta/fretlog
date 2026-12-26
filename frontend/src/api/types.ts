@@ -13,6 +13,8 @@ export interface Song {
   id: number;
   title: string;
   artist: string | null;
+  album: string | null;
+  cover_art_url: string | null;
   reference_url: string | null;
   created_at: string;
 }
@@ -54,6 +56,8 @@ export interface UpdateSessionInput extends CreateSessionInput {
 export interface CreateSongInput {
   title: string;
   artist?: string;
+  album?: string;
+  cover_art_url?: string;
   reference_url?: string;
 }
 

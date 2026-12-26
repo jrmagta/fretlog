@@ -51,6 +51,12 @@ Fretlog is then available to devices on your tailnet at `https://<machine>.<tail
 - Inline add, edit, and delete
 - Soft-delete: removing an item hides it from the library but preserves it in historical sessions
 
+**Albums and cover art**
+
+- Songs have an optional album and cover art, shown as a thumbnail in the Songs library
+- **Find cover art** on the add and edit forms shows up to 6 results from the iTunes Search API; picking one sets the art and album, and the artist if it is blank
+- The search needs no API key. Your browser sends the title and artist to Apple, and loads the images from Apple when the library is shown
+
 **Guitar tabs**
 
 - Attach any number of tabs to a song, as pasted text or a link, with optional tuning, capo and notes

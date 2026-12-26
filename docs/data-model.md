@@ -28,6 +28,8 @@ A reusable library of songs.
 | `id` | `SERIAL` | Primary key |
 | `title` | `TEXT` | Required |
 | `artist` | `TEXT` | Optional |
+| `album` | `TEXT` | Optional |
+| `cover_art_url` | `TEXT` | Optional link to the cover image, which stays on the site that hosts it |
 | `reference_url` | `TEXT` | Optional link (e.g. tab, YouTube) |
 | `created_at` | `TIMESTAMPTZ` | Record creation time |
 | `deleted_at` | `TIMESTAMPTZ` | Soft-delete timestamp; `NULL` means active |

@@ -47,7 +47,7 @@ const mockSession: Session = {
   notes: 'Scales practice',
   reference_url: null,
   created_at: '2026-04-05T10:00:00.000Z',
-  songs: [{ id: 1, title: 'Blackbird', artist: null, reference_url: null, created_at: '' }],
+  songs: [{ id: 1, title: 'Blackbird', artist: null, album: null, cover_art_url: null, reference_url: null, created_at: '' }],
   techniques: [{ id: 2, name: 'Fingerpicking', category: null, reference_url: null, created_at: '' }],
 };
 
@@ -400,7 +400,7 @@ describe('local dates', () => {
 // ── Songs and tabs while practising ───────────────────────────────────────────
 
 describe('practising with tabs', () => {
-  const song: Song = { id: 7, title: 'Practice Piece', artist: null, reference_url: null, created_at: '' };
+  const song: Song = { id: 7, title: 'Practice Piece', artist: null, album: null, cover_art_url: null, reference_url: null, created_at: '' };
   const textTab: Tab = {
     id: 3, song_id: 7, name: 'Intro', content: '  Am\ne|--0--|', url: null,
     tuning: null, capo: null, notes: null, created_at: '',
@@ -515,7 +515,7 @@ describe('practising with tabs', () => {
 // ── Failures ──────────────────────────────────────────────────────────────────
 
 describe('failures', () => {
-  const song: Song = { id: 7, title: 'Practice Piece', artist: null, reference_url: null, created_at: '' };
+  const song: Song = { id: 7, title: 'Practice Piece', artist: null, album: null, cover_art_url: null, reference_url: null, created_at: '' };
 
   beforeEach(() => {
     vi.mocked(sessionsApi.stats).mockResolvedValue(mockStats);

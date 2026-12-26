@@ -209,3 +209,22 @@
     align-items: flex-start;
   }
 }
+
+/* ─── Cover art thumbnail ─────────────────────────────────────────────────── */
+
+.library-thumb {
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: 0.75rem;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  background: var(--surface-container-highest);
+}
+
+span.library-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-surface-variant);
+}

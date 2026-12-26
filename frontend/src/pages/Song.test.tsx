@@ -26,7 +26,7 @@ const linkTab: Tab = {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(songsApi.get).mockResolvedValue({
-    id: 7, title: 'Practice Piece', artist: 'Nobody', reference_url: null, created_at: '',
+    id: 7, title: 'Practice Piece', artist: 'Nobody', album: null, cover_art_url: null, reference_url: null, created_at: '',
   });
   vi.mocked(tabsApi.list).mockResolvedValue([textTab, linkTab]);
 });
