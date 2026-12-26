@@ -115,6 +115,7 @@ export default function History() {
               const { month, day } = parseDateStrip(session.date);
               const isExpanded = expandedId === session.id;
               const isConfirming = confirmDeleteId === session.id;
+              const detail = isExpanded && !expandLoading ? expandedDetail : null;
 
               return (
                 <article
@@ -140,14 +141,14 @@ export default function History() {
                         {session.notes && (
                           <span className="history-notes-snippet">{session.notes}</span>
                         )}
-                        {session.songs && session.songs.length > 0 && (
+                        {!detail && session.songs && session.songs.length > 0 && (
                           <div className="session-tags">
                             {session.songs.map(s => (
                               <span key={s.id} className="tag tag-song">{s.title}</span>
                             ))}
                           </div>
                         )}
-                        {session.techniques && session.techniques.length > 0 && (
+                        {!detail && session.techniques && session.techniques.length > 0 && (
                           <div className="session-tags">
                             {session.techniques.map(t => (
                               <span key={t.id} className="tag tag-technique">{t.name}</span>
@@ -202,34 +203,34 @@ export default function History() {
                       {expandLoading && (
                         <div className="history-detail-loading">Loading…</div>
                       )}
-                      {!expandLoading && expandedDetail && (
+                      {detail && (
                         <>
-                          {expandedDetail.notes && (
-                            <p className="history-detail-notes">{expandedDetail.notes}</p>
+                          {detail.notes && (
+                            <p className="history-detail-notes">{detail.notes}</p>
                           )}
-                          {expandedDetail.songs && expandedDetail.songs.length > 0 && (
+                          {detail.songs && detail.songs.length > 0 && (
                             <div className="history-detail-section">
                               <span className="history-detail-label">Songs</span>
                               <div className="session-tags">
-                                {expandedDetail.songs.map(s => (
+                                {detail.songs.map(s => (
                                   <span key={s.id} className="tag tag-song">{s.title}</span>
                                 ))}
                               </div>
                             </div>
                           )}
-                          {expandedDetail.techniques && expandedDetail.techniques.length > 0 && (
+                          {detail.techniques && detail.techniques.length > 0 && (
                             <div className="history-detail-section">
                               <span className="history-detail-label">Techniques</span>
                               <div className="session-tags">
-                                {expandedDetail.techniques.map(t => (
+                                {detail.techniques.map(t => (
                                   <span key={t.id} className="tag tag-technique">{t.name}</span>
                                 ))}
                               </div>
                             </div>
                           )}
-                          {expandedDetail.reference_url && (
+                          {detail.reference_url && (
                             <a
-                              href={expandedDetail.reference_url}
+                              href={detail.reference_url}
                               className="session-ref-link"
                               target="_blank"
                               rel="noopener noreferrer"
@@ -237,10 +238,10 @@ export default function History() {
                               reference ↗
                             </a>
                           )}
-                          {!expandedDetail.notes &&
-                            (!expandedDetail.songs || expandedDetail.songs.length === 0) &&
-                            (!expandedDetail.techniques || expandedDetail.techniques.length === 0) &&
-                            !expandedDetail.reference_url && (
+                          {!detail.notes &&
+                            (!detail.songs || detail.songs.length === 0) &&
+                            (!detail.techniques || detail.techniques.length === 0) &&
+                            !detail.reference_url && (
                               <span className="history-detail-empty">No additional details.</span>
                             )}
                         </>
