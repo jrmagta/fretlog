@@ -541,3 +541,81 @@ describe('invalid input', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('POST /api/sessions with a retry key', () => {
+  const create = (body: object) => request(app).post('/api/sessions').send(body);
+  const entry = { date: '2026-04-17', duration_minutes: 30, retry_key: 'key-one' };
+
+  async function makeSongs() {
+    const first = await request(app).post('/api/songs').send({ title: 'First' });
+    const second = await request(app).post('/api/songs').send({ title: 'Second' });
+    return [first.body.id as number, second.body.id as number];
+  }
+
+  const saved = async () => (await request(app).get('/api/sessions')).body;
+
+  it('creates one session when the same request is sent twice', async () => {
+    const [song] = await makeSongs();
+    const first = await create({ ...entry, song_ids: [song] });
+    const second = await create({ ...entry, song_ids: [song] });
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(second.body).toEqual(first.body);
+    const list = await saved();
+    expect(list.total).toBe(1);
+    expect(list.data[0].songs.map((s: { id: number }) => s.id)).toEqual([song]);
+  });
+
+  it('creates one session when the same requests arrive together', async () => {
+    const [song] = await makeSongs();
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, () => create({ ...entry, song_ids: [song] }))
+    );
+
+    expect(responses.map(r => r.status)).toEqual(Array(8).fill(201));
+    expect(new Set(responses.map(r => r.body.id)).size).toBe(1);
+    const list = await saved();
+    expect(list.total).toBe(1);
+    expect(list.data[0].songs.map((s: { id: number }) => s.id)).toEqual([song]);
+  });
+
+  it('saves the latest values when the entry changed before the retry', async () => {
+    const [before, after] = await makeSongs();
+    const first = await create({ ...entry, notes: 'Old', reference_url: 'https://example.com', song_ids: [before] });
+    const second = await create({ ...entry, date: '2026-04-18', duration_minutes: 45, notes: 'New', song_ids: [after] });
+
+    expect(second.body.id).toBe(first.body.id);
+    const list = await saved();
+    expect(list.total).toBe(1);
+    expect(list.data[0]).toMatchObject({ date: '2026-04-18', duration_minutes: 45, notes: 'New', reference_url: null });
+    expect(list.data[0].songs.map((s: { id: number }) => s.id)).toEqual([after]);
+  });
+
+  it('keeps the saved date when a retry leaves the date out', async () => {
+    await create(entry);
+    const res = await create({ duration_minutes: 30, retry_key: 'key-one' });
+    expect(res.body.date).toBe('2026-04-17');
+  });
+
+  it('leaves the saved session unchanged when a retry is rejected', async () => {
+    await create({ ...entry, notes: 'Kept' });
+    const res = await create({ ...entry, notes: 'Lost', song_ids: [999] });
+
+    expect(res.status).toBe(400);
+    expect((await saved()).data[0].notes).toBe('Kept');
+  });
+
+  it('creates separate sessions for different keys, and for no key', async () => {
+    await create(entry);
+    await create({ ...entry, retry_key: 'key-two' });
+    await create({ date: '2026-04-17', duration_minutes: 30 });
+    await create({ date: '2026-04-17', duration_minutes: 30 });
+    expect((await saved()).total).toBe(4);
+  });
+
+  it.each(['', 5, 'x'.repeat(101)])('rejects the retry key %j', async retry_key => {
+    expect((await create({ ...entry, retry_key })).status).toBe(400);
+    expect((await saved()).total).toBe(0);
+  });
+});

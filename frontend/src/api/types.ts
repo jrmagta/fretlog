@@ -47,6 +47,7 @@ export interface CreateSessionInput {
   reference_url?: string;
   song_ids?: number[];
   technique_ids?: number[];
+  retry_key?: string; // used only when creating
 }
 
 export interface UpdateSessionInput extends CreateSessionInput {

@@ -18,6 +18,7 @@ A single practice session.
 | `notes` | `TEXT` | Free-form notes, optional |
 | `reference_url` | `TEXT` | Optional link (e.g. lesson, tab) |
 | `created_at` | `TIMESTAMPTZ` | Record creation time |
+| `retry_key` | `TEXT` | Unique. Set by the client that created the session, so that [a retry](api.md#retrying-a-create) does not create another. Optional |
 
 ### `songs`
 

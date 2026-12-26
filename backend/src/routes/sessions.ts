@@ -248,21 +248,33 @@ router.delete('/:id/techniques/:techId', async (req: Request, res: Response) => 
 });
 
 // POST /api/sessions
+// A client that lost the reply sends the same retry_key again. That updates the session
+// the first request created, so the retry saves the latest values without adding another.
 router.post('/', async (req: Request, res: Response) => {
-  const { date, duration_minutes, notes, reference_url } = req.body;
+  const { date, duration_minutes, notes, reference_url, retry_key } = req.body;
 
   if (!duration_minutes || duration_minutes < 1) {
     res.status(400).json({ error: 'duration_minutes is required and must be >= 1' });
     return;
   }
 
+  if (retry_key !== undefined && (typeof retry_key !== 'string' || retry_key.length < 1 || retry_key.length > 100)) {
+    res.status(400).json({ error: 'retry_key must be a string of 1 to 100 characters' });
+    return;
+  }
+
   const links = parseLinks(req.body);
   const session = await inTransaction(async client => {
+    // The unique key makes a concurrent request wait for this transaction, then update
     const { rows } = await client.query(
-      `INSERT INTO sessions (date, duration_minutes, notes, reference_url)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO sessions (date, duration_minutes, notes, reference_url, retry_key)
+       VALUES (COALESCE($1::date, $6::date), $2, $3, $4, $5)
+       ON CONFLICT (retry_key) DO UPDATE
+       SET date = COALESCE($1::date, sessions.date), duration_minutes = EXCLUDED.duration_minutes,
+           notes = EXCLUDED.notes, reference_url = EXCLUDED.reference_url
        RETURNING id, date, duration_minutes, notes, reference_url, created_at`,
-      [date ?? new Date().toISOString().split('T')[0], duration_minutes, notes ?? null, reference_url ?? null]
+      [date ?? null, duration_minutes, notes ?? null, reference_url ?? null, retry_key ?? null,
+        new Date().toISOString().split('T')[0]]
     );
     await saveLinks(client, rows[0].id, links);
     return rows[0];

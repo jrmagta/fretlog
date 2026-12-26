@@ -37,6 +37,7 @@ Fretlog is then available to devices on your tailnet at `https://<machine>.<tail
 - Pick songs while the timer runs to read their tabs; they are already selected when you end the session
 - The running timer survives a page reload
 - Manual quick-log — enter date, duration, songs, techniques, notes, and a reference URL directly from the dashboard
+- If saving a new session fails, saving again does not add it twice, even when the server had saved it and only its reply was lost. Changes made before trying again are saved
 - Streak counter and weekly/monthly practice totals
 
 **Session history**

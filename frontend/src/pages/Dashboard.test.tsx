@@ -164,6 +164,7 @@ describe('quick log form', () => {
       reference_url: undefined,
       song_ids: [],
       technique_ids: [],
+      retry_key: expect.any(String),
     });
   });
 
@@ -570,6 +571,67 @@ describe('failures', () => {
 
     expect(sessionsApi.create).toHaveBeenLastCalledWith(expect.objectContaining({ notes: 'Scales' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  const sentInputs = () => vi.mocked(sessionsApi.create).mock.calls.map(([input]) => input);
+
+  it('reuses the retry key when retrying a changed quick log, and uses a new one for the next session', async () => {
+    vi.mocked(sessionsApi.create).mockRejectedValueOnce(new Error('offline'));
+    renderDashboard();
+    await fillQuickLog();
+    const submit = () => userEvent.click(screen.getByRole('button', { name: /log session|saved/i }));
+    await submit();
+    await userEvent.type(screen.getByLabelText('Notes'), ' again');
+    await submit();
+    await userEvent.type(screen.getByLabelText('Minutes'), '20');
+    await submit();
+
+    const [failed, retried, next] = sentInputs();
+    expect(failed.retry_key).toEqual(expect.any(String));
+    expect(retried).toMatchObject({ notes: 'Barre chords again', retry_key: failed.retry_key });
+    expect(next.retry_key).toEqual(expect.any(String));
+    expect(next.retry_key).not.toBe(failed.retry_key);
+  });
+
+  async function startAndEndPractice() {
+    await userEvent.click(screen.getByRole('button', { name: 'Start Practice' }));
+    await userEvent.click(screen.getByRole('button', { name: 'End Session' }));
+  }
+  const saveOverlay = () => userEvent.click(screen.getByRole('button', { name: 'Save Session' }));
+
+  it('reuses the retry key when retrying a changed end-session save, and uses a new one for the next practice', async () => {
+    vi.mocked(sessionsApi.create).mockRejectedValueOnce(new Error('offline'));
+    renderDashboard();
+    await screen.findByText(/no sessions yet/i);
+    await startAndEndPractice();
+    await saveOverlay();
+    await userEvent.type(within(screen.getByRole('dialog')).getByLabelText('Notes'), 'Scales');
+    await saveOverlay();
+    await startAndEndPractice();
+    await saveOverlay();
+
+    const [failed, retried, next] = sentInputs();
+    expect(failed.retry_key).toEqual(expect.any(String));
+    expect(retried).toMatchObject({ notes: 'Scales', retry_key: failed.retry_key });
+    expect(next.retry_key).toEqual(expect.any(String));
+    expect(next.retry_key).not.toBe(failed.retry_key);
+  });
+
+  it('reuses the retry key when the page is reloaded before retrying an end-session save', async () => {
+    vi.mocked(sessionsApi.create).mockRejectedValueOnce(new Error('offline'));
+    const { unmount } = renderDashboard();
+    await screen.findByText(/no sessions yet/i);
+    await startAndEndPractice();
+    await saveOverlay();
+    unmount();
+
+    renderDashboard();
+    await userEvent.click(screen.getByRole('button', { name: 'End Session' }));
+    await saveOverlay();
+
+    const [failed, retried] = sentInputs();
+    expect(failed.retry_key).toEqual(expect.any(String));
+    expect(retried.retry_key).toBe(failed.retry_key);
   });
 
   it('does not report a failed refresh after a quick log as a failed save', async () => {

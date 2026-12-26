@@ -30,7 +30,8 @@ One request saves the session and its songs and techniques in one database trans
   "notes": "Worked on barre chords",
   "reference_url": "https://example.com/lesson",
   "song_ids": [1, 4],
-  "technique_ids": [2]
+  "technique_ids": [2],
+  "retry_key": "3f9c1b7a5e2d4c8f9a0b6d1e7c4a2f80"
 }
 ```
 
@@ -40,8 +41,19 @@ One request saves the session and its songs and techniques in one database trans
 | `date` | On `PUT` | `YYYY-MM-DD`. `POST` defaults to the current UTC date |
 | `notes`, `reference_url` | No | `PUT` clears them when they are left out |
 | `song_ids`, `technique_ids` | No | The session's complete list: `PUT` removes links that are not in it, and `[]` removes them all. When left out, `PUT` keeps the current links and `POST` adds none. Duplicates are ignored |
+| `retry_key` | No | `POST` only. 1 to 100 characters that identify one new session. See [Retrying a create](#retrying-a-create) |
 
 The request returns 400 if a list is not an array of positive integers, or names a song or technique that does not exist. It also returns 400 for a deleted one, unless the session already has it. `POST` returns 201 and `PUT` returns 200, with the session without its `songs` and `techniques`. `PUT` returns 404 if the session does not exist.
+
+#### Retrying a create
+
+If the reply to a `POST` is lost, the client cannot tell whether the session was saved. Send the same `retry_key` again: the server creates at most one session for each key, even when the requests arrive at the same time.
+
+- The first request with a key creates the session.
+- A later request with that key updates that session to the values it sends, and returns it with 201. `date`, when left out, and the song and technique lists, when left out, stay as they are. `notes` and `reference_url` are cleared when left out.
+- If the session was deleted in between, the request creates it again.
+
+Use a new key for each new session, and make it hard to guess or repeat, such as 16 random bytes in hex. The app does this for the timer, the quick log and the session form. The timer's key is kept with the running practice, so it survives a page reload.
 
 ### `GET /api/sessions`
 
