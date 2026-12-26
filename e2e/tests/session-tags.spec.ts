@@ -28,6 +28,10 @@ test('song and technique tags show without expanding, even after deletion from t
   await page.goto('/sessions');
   await expectTags(page);
 
+  await page.getByRole('button', { name: /Tagged session/ }).click();
+  await expect(page.locator('.history-detail .tag')).toHaveCount(2);
+  await expectTags(page);
+
   for (const kind of ['songs', 'techniques']) {
     const items: { id: number }[] = await (await page.request.get(`/api/${kind}`)).json();
     expect(items).toHaveLength(1);
