@@ -13,6 +13,13 @@
   cursor: default;
 }
 
+.cover-lookup-bar .cancel-link {
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
 .cover-lookup-preview {
   width: 5rem;
   height: 5rem;

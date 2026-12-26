@@ -1,5 +1,6 @@
 export interface CoverArt {
-  url: string;
+  url: string;       // full size, the one that gets saved
+  thumbnail: string;
   album: string | null;
   artist: string | null;
 }
@@ -21,6 +22,7 @@ export async function searchCoverArt(title: string, artist: string): Promise<Cov
   return results.flatMap(r => r.artworkUrl100
     ? [{
         url: r.artworkUrl100.replace('100x100bb', '600x600bb'),
+        thumbnail: r.artworkUrl100,
         album: r.collectionName ?? null,
         artist: r.artistName ?? null,
       }]

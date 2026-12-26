@@ -63,7 +63,7 @@ export default function CoverArtLookup({ title, artist, selected, onPick, onClea
                 title={[art.album, art.artist].filter(Boolean).join(' · ')}
                 onClick={() => { onPick(art); setLookup({ status: 'idle' }); }}
               >
-                <img src={art.url} alt="" />
+                <img src={art.thumbnail} alt="" />
               </button>
             );
           })}
