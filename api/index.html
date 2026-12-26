@@ -1,0 +1,1183 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A self-hosted guitar practice tracking app">
+      
+      
+      
+        <link rel="canonical" href="https://jrmagta.github.io/fretlog/api/">
+      
+      
+        <link rel="prev" href="../data-model/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>API reference - Fretlog</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#api-reference" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Fretlog" class="md-header__button md-logo" aria-label="Fretlog" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Fretlog
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              API reference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/jrmagta/fretlog" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    jrmagta/fretlog
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Fretlog" class="md-nav__button md-logo" aria-label="Fretlog" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Fretlog
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/jrmagta/fretlog" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    jrmagta/fretlog
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Releases and deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#health" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Health
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sessions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sessions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#post-apisessions-and-put-apisessionsid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/sessions and PUT /api/sessions/:id
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apisessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/sessions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apisessionsstats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/sessions/stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#session-object" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Session object
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#session-songtechnique-attachments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Session ↔ Song/Technique attachments
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#songs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Songs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Songs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#song-object" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Song object
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tabs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tabs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tabs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tab-object" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tab object
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#techniques" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Techniques
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Techniques">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#technique-object" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Technique object
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#health" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Health
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sessions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sessions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#post-apisessions-and-put-apisessionsid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/sessions and PUT /api/sessions/:id
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apisessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/sessions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apisessionsstats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/sessions/stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#session-object" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Session object
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#session-songtechnique-attachments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Session ↔ Song/Technique attachments
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#songs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Songs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Songs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#song-object" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Song object
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tabs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tabs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tabs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tab-object" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tab object
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#techniques" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Techniques
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Techniques">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#technique-object" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Technique object
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="api-reference">API Reference</h1>
+<p>All endpoints are prefixed with <code>/api</code>. The backend runs on port 3000; the Vite dev server proxies <code>/api</code> to it so the frontend uses relative paths.</p>
+<h2 id="health">Health</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/health</code></td>
+<td>Returns <code>{ ok: true }</code> and verifies DB connectivity</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sessions">Sessions</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/sessions</code></td>
+<td>List sessions with linked songs + techniques, paginated</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/sessions</code></td>
+<td>Create a session with its songs and techniques</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/sessions/stats</code></td>
+<td>Streak, weekly total, monthly total</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/sessions/:id</code></td>
+<td>Get a session with linked songs + techniques</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/sessions/:id</code></td>
+<td>Update a session with its songs and techniques</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/sessions/:id</code></td>
+<td>Delete a session (cascades join rows)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-apisessions-and-put-apisessionsid"><code>POST /api/sessions</code> and <code>PUT /api/sessions/:id</code></h3>
+<p>One request saves the session and its songs and techniques in one database transaction. If any part fails, nothing is created or changed.</p>
+<pre><code class="language-json">{
+  &quot;date&quot;: &quot;2026-04-17&quot;,
+  &quot;duration_minutes&quot;: 45,
+  &quot;notes&quot;: &quot;Worked on barre chords&quot;,
+  &quot;reference_url&quot;: &quot;https://example.com/lesson&quot;,
+  &quot;song_ids&quot;: [1, 4],
+  &quot;technique_ids&quot;: [2]
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>duration_minutes</code></td>
+<td>Yes</td>
+<td>At least 1</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>On <code>PUT</code></td>
+<td><code>YYYY-MM-DD</code>. <code>POST</code> defaults to the current UTC date</td>
+</tr>
+<tr>
+<td><code>notes</code>, <code>reference_url</code></td>
+<td>No</td>
+<td><code>PUT</code> clears them when they are left out</td>
+</tr>
+<tr>
+<td><code>song_ids</code>, <code>technique_ids</code></td>
+<td>No</td>
+<td>The session's complete list: <code>PUT</code> removes links that are not in it, and <code>[]</code> removes them all. When left out, <code>PUT</code> keeps the current links and <code>POST</code> adds none. Duplicates are ignored</td>
+</tr>
+</tbody>
+</table>
+<p>The request returns 400 if a list is not an array of positive integers, or names a song or technique that does not exist. It also returns 400 for a deleted one, unless the session already has it. <code>POST</code> returns 201 and <code>PUT</code> returns 200, with the session without its <code>songs</code> and <code>techniques</code>. <code>PUT</code> returns 404 if the session does not exist.</p>
+<h3 id="get-apisessions"><code>GET /api/sessions</code></h3>
+<p>Query parameters:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limit</code></td>
+<td>20</td>
+<td>Max records to return</td>
+</tr>
+<tr>
+<td><code>offset</code></td>
+<td>0</td>
+<td>Number of records to skip</td>
+</tr>
+</tbody>
+</table>
+<p>Response:</p>
+<pre><code class="language-json">{
+  &quot;data&quot;: [ /* Session objects, each with songs and techniques */ ],
+  &quot;total&quot;: 42,
+  &quot;limit&quot;: 20,
+  &quot;offset&quot;: 0
+}
+</code></pre>
+<p>Sessions are ordered newest first, by <code>date</code> and then <code>created_at</code>.</p>
+<h3 id="get-apisessionsstats"><code>GET /api/sessions/stats</code></h3>
+<p>!!! note
+    This route is registered <strong>before</strong> <code>GET /api/sessions/:id</code> so Express does not treat <code>stats</code> as an ID.</p>
+<p>Query parameters:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>today</code></td>
+<td>Current UTC date</td>
+<td>The user's local date (<code>YYYY-MM-DD</code>). The streak and the weekly and monthly totals are counted from this day. Returns 400 if it isn't a valid date.</td>
+</tr>
+</tbody>
+</table>
+<p>Response:</p>
+<pre><code class="language-json">{
+  &quot;streak_days&quot;: 5,
+  &quot;week_minutes&quot;: 180,
+  &quot;month_minutes&quot;: 720
+}
+</code></pre>
+<p>The streak resets if the most recent session is not from <code>today</code> or the day before.</p>
+<h3 id="session-object">Session object</h3>
+<pre><code class="language-json">{
+  &quot;id&quot;: 1,
+  &quot;date&quot;: &quot;2026-04-17&quot;,
+  &quot;duration_minutes&quot;: 45,
+  &quot;notes&quot;: &quot;Worked on barre chords&quot;,
+  &quot;reference_url&quot;: &quot;https://example.com/lesson&quot;,
+  &quot;created_at&quot;: &quot;2026-04-17T10:00:00.000Z&quot;,
+  &quot;songs&quot;: [
+    { &quot;id&quot;: 1, &quot;title&quot;: &quot;Blackbird&quot;, &quot;artist&quot;: &quot;The Beatles&quot;, &quot;reference_url&quot;: null }
+  ],
+  &quot;techniques&quot;: [
+    { &quot;id&quot;: 2, &quot;name&quot;: &quot;Fingerpicking&quot;, &quot;category&quot;: &quot;right hand&quot;, &quot;reference_url&quot;: null }
+  ]
+}
+</code></pre>
+<p><code>songs</code> and <code>techniques</code> are included on <code>GET /api/sessions</code> and <code>GET /api/sessions/:id</code>, not on the <code>POST</code> and <code>PUT</code> responses. Each is an empty array when the session has none. Songs are sorted by title and techniques by name. Ones that were later deleted from the library are still included.</p>
+<h2 id="session-songtechnique-attachments">Session ↔ Song/Technique attachments</h2>
+<p>These change one link at a time. To save a session together with its links, send <code>song_ids</code> and <code>technique_ids</code> in the session request.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/api/sessions/:id/songs/:songId</code></td>
+<td>Attach a song to a session (idempotent)</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/sessions/:id/songs/:songId</code></td>
+<td>Detach a song from a session</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/sessions/:id/techniques/:techId</code></td>
+<td>Attach a technique to a session (idempotent)</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/sessions/:id/techniques/:techId</code></td>
+<td>Detach a technique from a session</td>
+</tr>
+</tbody>
+</table>
+<p>Duplicate attaches use <code>ON CONFLICT DO NOTHING</code> — safe to call multiple times.</p>
+<h2 id="songs">Songs</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/songs</code></td>
+<td>List active (non-deleted) songs</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/songs</code></td>
+<td>Create a song</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/songs/:id</code></td>
+<td>Get a song</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/songs/:id</code></td>
+<td>Update a song</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/songs/:id</code></td>
+<td>Soft-delete a song</td>
+</tr>
+</tbody>
+</table>
+<h3 id="song-object">Song object</h3>
+<pre><code class="language-json">{
+  &quot;id&quot;: 1,
+  &quot;title&quot;: &quot;Blackbird&quot;,
+  &quot;artist&quot;: &quot;The Beatles&quot;,
+  &quot;album&quot;: &quot;The White Album&quot;,
+  &quot;cover_art_url&quot;: &quot;https://example.com/cover.jpg&quot;,
+  &quot;reference_url&quot;: &quot;https://example.com/tab&quot;,
+  &quot;created_at&quot;: &quot;2026-04-01T00:00:00.000Z&quot;
+}
+</code></pre>
+<p><code>POST /api/songs</code> and <code>PUT /api/songs/:id</code> body: <code>{ "title": "...", "artist": "...", "album": "...", "cover_art_url": "...", "reference_url": "..." }</code> — only <code>title</code> is required. <code>PUT</code> clears the fields that are left out.</p>
+<p>Soft-delete sets <code>deleted_at</code>; the row is excluded from list/get responses but join rows in <code>session_songs</code> are preserved.</p>
+<h2 id="tabs">Tabs</h2>
+<p>A song can have any number of guitar tabs.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/songs/:id/tabs</code></td>
+<td>List a song's tabs, oldest first</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/songs/:id/tabs</code></td>
+<td>Add a tab</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/songs/:id/tabs/:tabId</code></td>
+<td>Replace a tab; fields left out are cleared</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/songs/:id/tabs/:tabId</code></td>
+<td>Delete a tab permanently</td>
+</tr>
+</tbody>
+</table>
+<p>All four return 404 if the song doesn't exist or has been deleted.</p>
+<h3 id="tab-object">Tab object</h3>
+<pre><code class="language-json">{
+  &quot;id&quot;: 3,
+  &quot;song_id&quot;: 1,
+  &quot;name&quot;: &quot;Intro&quot;,
+  &quot;content&quot;: &quot;e|--0--1--|\nB|--1--1--|&quot;,
+  &quot;url&quot;: null,
+  &quot;tuning&quot;: &quot;Drop D&quot;,
+  &quot;capo&quot;: 2,
+  &quot;notes&quot;: &quot;Slowly&quot;,
+  &quot;created_at&quot;: &quot;2026-12-24T00:00:00.000Z&quot;
+}
+</code></pre>
+<p><code>POST</code> and <code>PUT</code> need a <code>name</code> and exactly one of <code>content</code> (pasted text) or <code>url</code> (an <code>http</code> or <code>https</code> link). <code>tuning</code>, <code>capo</code> (0 to 24) and <code>notes</code> are optional. Anything else returns 400. A request can be up to 1 MB.</p>
+<h2 id="techniques">Techniques</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/techniques</code></td>
+<td>List active (non-deleted) techniques</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/techniques</code></td>
+<td>Create a technique</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/techniques/:id</code></td>
+<td>Get a technique</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/techniques/:id</code></td>
+<td>Update a technique</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/techniques/:id</code></td>
+<td>Soft-delete a technique</td>
+</tr>
+</tbody>
+</table>
+<h3 id="technique-object">Technique object</h3>
+<pre><code class="language-json">{
+  &quot;id&quot;: 2,
+  &quot;name&quot;: &quot;Fingerpicking&quot;,
+  &quot;category&quot;: &quot;right hand&quot;,
+  &quot;reference_url&quot;: null,
+  &quot;created_at&quot;: &quot;2026-04-01T00:00:00.000Z&quot;
+}
+</code></pre>
+<p><code>POST /api/techniques</code> body: <code>{ "name": "...", "category": "...", "reference_url": "..." }</code> — only <code>name</code> is required.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.top", "content.code.copy", "content.tables"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
