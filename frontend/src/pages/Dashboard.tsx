@@ -18,6 +18,7 @@ export default function Dashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   // Shared library data (used by both overlay and quick log)
   const [songs, setSongs] = useState<Song[]>([]);
@@ -37,6 +38,7 @@ export default function Dashboard() {
   const [overlayNotes, setOverlayNotes] = useState('');
   const [overlayRefUrl, setOverlayRefUrl] = useState('');
   const [overlaySaving, setOverlaySaving] = useState(false);
+  const [overlayError, setOverlayError] = useState('');
 
   const timerActive = startedAt !== null && !overlayOpen;
 
@@ -51,10 +53,11 @@ export default function Dashboard() {
   const [quickSongIds, setQuickSongIds] = useState<number[]>([]);
   const [quickTechIds, setQuickTechIds] = useState<number[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [quickError, setQuickError] = useState('');
   const [justSaved, setJustSaved] = useState<'timer' | 'form' | null>(null);
 
   useEffect(() => {
-    loadData();
+    loadData("Couldn't load your practice data.");
   }, []);
 
   useEffect(() => {
@@ -67,7 +70,8 @@ export default function Dashboard() {
     savePractice(startedAt === null ? null : { startedAt, songIds: selectedSongIds });
   }, [startedAt, selectedSongIds]);
 
-  async function loadData() {
+  // Never throws: a failed refresh after a save must not look like a failed save
+  async function loadData(failureMessage: string) {
     try {
       const [statsData, sessionsData, songsData, techniquesData] = await Promise.all([
         sessionsApi.stats(localDate()),
@@ -79,6 +83,11 @@ export default function Dashboard() {
       setSessions(sessionsData.data);
       setSongs(songsData);
       setTechniques(techniquesData);
+      // A restored practice may name a song since deleted, which the picker cannot show
+      setSelectedSongIds(ids => ids.filter(id => songsData.some(s => s.id === id)));
+      setLoadError('');
+    } catch {
+      setLoadError(`${failureMessage} Reload the page to try again.`);
     } finally {
       setLoading(false);
     }
@@ -132,6 +141,7 @@ export default function Dashboard() {
     setOverlayNotes('');
     setOverlayRefUrl('');
     setSelectedTechIds([]);
+    setOverlayError('');
     setOverlayOpen(true);
   }
 
@@ -143,24 +153,26 @@ export default function Dashboard() {
 
   async function handleOverlaySave() {
     setOverlaySaving(true);
+    setOverlayError('');
     try {
-      const session = await sessionsApi.create({
+      await sessionsApi.create({
         date: overlayDate,
         duration_minutes: overlayDuration,
         notes: overlayNotes || undefined,
         reference_url: overlayRefUrl || undefined,
+        song_ids: selectedSongIds,
+        technique_ids: selectedTechIds,
       });
-      await Promise.all([
-        ...selectedSongIds.map(id => sessionsApi.attachSong(session.id, id)),
-        ...selectedTechIds.map(id => sessionsApi.attachTechnique(session.id, id)),
-      ]);
-      setOverlayOpen(false);
-      resetTimer();
-      flashSaved('timer');
-      await loadData();
+    } catch (err) {
+      setOverlayError(`Couldn't save the session: ${(err as Error).message}`);
+      return;
     } finally {
       setOverlaySaving(false);
     }
+    setOverlayOpen(false);
+    resetTimer();
+    flashSaved('timer');
+    await loadData("Saved, but the lists couldn't be refreshed.");
   }
 
   function handleOverlayDiscard() {
@@ -176,25 +188,27 @@ export default function Dashboard() {
     if (!mins || mins < 1) return;
 
     setSubmitting(true);
+    setQuickError('');
     try {
-      const session = await sessionsApi.create({
+      await sessionsApi.create({
         date: form.date,
         duration_minutes: mins,
         notes: form.notes || undefined,
         reference_url: form.reference_url || undefined,
+        song_ids: quickSongIds,
+        technique_ids: quickTechIds,
       });
-      await Promise.all([
-        ...quickSongIds.map(id => sessionsApi.attachSong(session.id, id)),
-        ...quickTechIds.map(id => sessionsApi.attachTechnique(session.id, id)),
-      ]);
-      setForm({ date: today, duration_minutes: '', notes: '', reference_url: '' });
-      setQuickSongIds([]);
-      setQuickTechIds([]);
-      flashSaved('form');
-      await loadData();
+    } catch (err) {
+      setQuickError(`Couldn't save the session: ${(err as Error).message}`);
+      return;
     } finally {
       setSubmitting(false);
     }
+    setForm({ date: today, duration_minutes: '', notes: '', reference_url: '' });
+    setQuickSongIds([]);
+    setQuickTechIds([]);
+    flashSaved('form');
+    await loadData("Saved, but the lists couldn't be refreshed.");
   }
 
   // ── Render ─────────────────────────────────────────────────────────────
@@ -265,6 +279,8 @@ export default function Dashboard() {
                 onChange={e => setOverlayRefUrl(e.target.value)}
               />
             </div>
+
+            {overlayError && <div className="save-error" role="alert">{overlayError}</div>}
 
             <div className="overlay-actions">
               <button
@@ -447,6 +463,8 @@ export default function Dashboard() {
                 />
               </div>
 
+              {quickError && <div className="save-error" role="alert">{quickError}</div>}
+
               <button
                 type="submit"
                 className={`submit-btn${justSaved === 'form' ? ' btn-saved' : ''}`}
@@ -466,11 +484,13 @@ export default function Dashboard() {
             <Link to="/sessions/new" className="new-session-link">+ New</Link>
           </div>
 
+          {loadError && <div className="save-error" role="alert">{loadError}</div>}
+
           {loading && (
             <div className="sessions-empty">Loading…</div>
           )}
 
-          {!loading && sessions.length === 0 && (
+          {!loading && !loadError && sessions.length === 0 && (
             <div className="sessions-empty">
               No sessions yet — start your first practice above.
             </div>

@@ -22,16 +22,4 @@ export const sessionsApi = {
 
   delete: (id: number) =>
     api.delete(`/sessions/${id}`),
-
-  attachSong: (sessionId: number, songId: number) =>
-    api.post<void>(`/sessions/${sessionId}/songs/${songId}`),
-
-  detachSong: (sessionId: number, songId: number) =>
-    api.delete(`/sessions/${sessionId}/songs/${songId}`),
-
-  attachTechnique: (sessionId: number, techniqueId: number) =>
-    api.post<void>(`/sessions/${sessionId}/techniques/${techniqueId}`),
-
-  detachTechnique: (sessionId: number, techniqueId: number) =>
-    api.delete(`/sessions/${sessionId}/techniques/${techniqueId}`),
 };

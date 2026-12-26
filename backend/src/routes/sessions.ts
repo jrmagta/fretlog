@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
-import { pool } from '../db';
+import type { PoolClient } from 'pg';
+import { pool, inTransaction } from '../db';
 
 const router = Router();
 
@@ -42,6 +43,49 @@ async function withLinks<S extends { id: number }>(sessions: S[]) {
     songs: linkedTo(songs.rows, session.id),
     techniques: linkedTo(techniques.rows, session.id),
   }));
+}
+
+const LINKS = [
+  { field: 'song_ids', label: 'Song', library: 'songs', table: 'session_songs', column: 'song_id' },
+  { field: 'technique_ids', label: 'Technique', library: 'techniques', table: 'session_techniques', column: 'technique_id' },
+] as const;
+
+// The ids to save for one kind of link. Left out of the request means "don't touch them".
+type Link = { kind: (typeof LINKS)[number]; ids: number[] };
+
+class InvalidLink extends Error {
+  status = 400;
+}
+
+function parseLinks(body: Record<string, unknown>): Link[] {
+  return LINKS.filter(kind => body[kind.field] !== undefined).map(kind => {
+    const ids = body[kind.field];
+    if (!Array.isArray(ids) || !ids.every(id => Number.isInteger(id) && id > 0)) {
+      throw new InvalidLink(`${kind.field} must be an array of ids`);
+    }
+    return { kind, ids: [...new Set<number>(ids)] };
+  });
+}
+
+// Makes the session's links exactly the given ones. A song or technique deleted from
+// the library can stay on a session that already has it, but cannot be newly added.
+async function saveLinks(client: PoolClient, sessionId: number, links: Link[]) {
+  for (const { kind: { label, library, table, column }, ids } of links) {
+    const { rows } = await client.query(
+      `SELECT id FROM ${library}
+       WHERE id = ANY($1::int[])
+         AND (deleted_at IS NULL OR id IN (SELECT ${column} FROM ${table} WHERE session_id = $2))`,
+      [ids, sessionId]
+    );
+    const missing = ids.find(id => !rows.some(row => row.id === id));
+    if (missing !== undefined) throw new InvalidLink(`${label} ${missing} not found`);
+
+    await client.query(`DELETE FROM ${table} WHERE session_id = $1`, [sessionId]);
+    await client.query(
+      `INSERT INTO ${table} (session_id, ${column}) SELECT $1, unnest($2::int[])`,
+      [sessionId, ids]
+    );
+  }
 }
 
 // GET /api/sessions/stats?today=YYYY-MM-DD
@@ -212,14 +256,19 @@ router.post('/', async (req: Request, res: Response) => {
     return;
   }
 
-  const { rows } = await pool.query(
-    `INSERT INTO sessions (date, duration_minutes, notes, reference_url)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, date, duration_minutes, notes, reference_url, created_at`,
-    [date ?? new Date().toISOString().split('T')[0], duration_minutes, notes ?? null, reference_url ?? null]
-  );
+  const links = parseLinks(req.body);
+  const session = await inTransaction(async client => {
+    const { rows } = await client.query(
+      `INSERT INTO sessions (date, duration_minutes, notes, reference_url)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, date, duration_minutes, notes, reference_url, created_at`,
+      [date ?? new Date().toISOString().split('T')[0], duration_minutes, notes ?? null, reference_url ?? null]
+    );
+    await saveLinks(client, rows[0].id, links);
+    return rows[0];
+  });
 
-  res.status(201).json(rows[0]);
+  res.status(201).json(session);
 });
 
 // PUT /api/sessions/:id
@@ -231,20 +280,26 @@ router.put('/:id', async (req: Request, res: Response) => {
     return;
   }
 
-  const { rows } = await pool.query(
-    `UPDATE sessions
-     SET date = $1, duration_minutes = $2, notes = $3, reference_url = $4
-     WHERE id = $5
-     RETURNING id, date, duration_minutes, notes, reference_url, created_at`,
-    [date, duration_minutes, notes ?? null, reference_url ?? null, req.params.id]
-  );
+  const links = parseLinks(req.body);
+  const session = await inTransaction(async client => {
+    // Updating the row first locks it, so two saves of one session cannot mix their links
+    const { rows } = await client.query(
+      `UPDATE sessions
+       SET date = $1, duration_minutes = $2, notes = $3, reference_url = $4
+       WHERE id = $5
+       RETURNING id, date, duration_minutes, notes, reference_url, created_at`,
+      [date, duration_minutes, notes ?? null, reference_url ?? null, req.params.id]
+    );
+    if (rows.length > 0) await saveLinks(client, rows[0].id, links);
+    return rows[0];
+  });
 
-  if (rows.length === 0) {
+  if (!session) {
     res.status(404).json({ error: 'Session not found' });
     return;
   }
 
-  res.json(rows[0]);
+  res.json(session);
 });
 
 // DELETE /api/sessions/:id
