@@ -189,3 +189,40 @@ describe('inline song creation', () => {
     expect(sessionsApi.create).toHaveBeenCalledWith(expect.objectContaining({ song_ids: [10] }));
   });
 });
+
+describe('a failed library load', () => {
+  it.each([
+    ['songs', () => vi.mocked(songsApi.list)],
+    ['techniques', () => vi.mocked(techniquesApi.list)],
+  ])('shows a message when %s fail, and retrying loads the library without losing input', async (_, list) => {
+    vi.mocked(songsApi.list).mockResolvedValue([songBlackbird]);
+    list().mockRejectedValueOnce(new Error('offline'));
+    renderCreate();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load your songs and techniques: offline");
+    await userEvent.type(screen.getByLabelText(/duration/i), '30');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/duration/i)).toHaveValue(30);
+    await userEvent.click(screen.getByPlaceholderText('Add a song…'));
+    expect(screen.getByRole('option', { name: 'Blackbird' })).toBeInTheDocument();
+  });
+});
+
+describe('a failed inline add', () => {
+  it.each([
+    ['song', () => vi.mocked(songsApi.create)],
+    ['technique', () => vi.mocked(techniquesApi.create)],
+  ])('shows a message for a %s and keeps what was typed', async (kind, create) => {
+    create().mockRejectedValue(new Error('offline'));
+    renderCreate();
+
+    const input = screen.getByPlaceholderText(`Add a ${kind}…`);
+    await userEvent.type(input, 'Slide');
+    await userEvent.click(screen.getByRole('option', { name: /add.*slide/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+    expect(input).toHaveValue('Slide');
+  });
+});
