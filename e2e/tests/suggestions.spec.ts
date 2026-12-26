@@ -27,7 +27,7 @@ test.beforeEach(async ({ page }) => {
 
 test('answer the questions, add a pick, dismiss one, and reload', async ({ page }) => {
   await createSong({ title: 'Owned', artist: 'Nobody' });
-  const pick = (title: string) => page.getByRole('article', { name: `${title} by Nobody` });
+  const pick = (title: string) => page.getByRole('article', { name: `${title} by Nobody`, exact: true });
 
   await page.goto('/');
   await page.getByRole('link', { name: 'Suggestions' }).click();
