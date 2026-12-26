@@ -26,6 +26,7 @@ export default function LibraryPicker({
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [addError, setAddError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   const trimmed = query.trim();
@@ -47,16 +48,20 @@ export default function LibraryPicker({
   function handleSelect(id: number) {
     onToggle(id);
     setQuery('');
+    setAddError('');
     inputRef.current?.focus();
   }
 
   async function handleCreate() {
     if (!trimmed || creating) return;
     setCreating(true);
+    setAddError('');
     try {
       await onCreate(trimmed);
       setQuery('');
       inputRef.current?.focus();
+    } catch (err) {
+      setAddError(`Couldn't add "${trimmed}": ${(err as Error).message}`);
     } finally {
       setCreating(false);
     }
@@ -90,7 +95,7 @@ export default function LibraryPicker({
           className="picker-input"
           placeholder={createPlaceholder}
           value={query}
-          onChange={e => { setQuery(e.target.value); setOpen(true); }}
+          onChange={e => { setQuery(e.target.value); setOpen(true); setAddError(''); }}
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           disabled={creating}
@@ -125,6 +130,8 @@ export default function LibraryPicker({
           </ul>
         )}
       </div>
+
+      {addError && <div className="save-error" role="alert">{addError}</div>}
     </div>
   );
 }

@@ -608,3 +608,46 @@ describe('failures', () => {
     expect(sessionsApi.create).toHaveBeenCalledWith(expect.objectContaining({ song_ids: [7] }));
   });
 });
+
+describe('a failed inline add', () => {
+  beforeEach(() => {
+    vi.mocked(sessionsApi.stats).mockResolvedValue(mockStats);
+    vi.mocked(sessionsApi.list).mockResolvedValue(emptySessions);
+    vi.mocked(songsApi.create).mockRejectedValue(new Error('offline'));
+    vi.mocked(techniquesApi.create).mockRejectedValue(new Error('offline'));
+  });
+
+  async function expectAddToFail(placeholder: string) {
+    const input = screen.getByPlaceholderText(placeholder);
+    await userEvent.type(input, 'Slide');
+    await userEvent.click(screen.getByRole('option', { name: /add.*slide/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(`Couldn't add "Slide": offline`);
+    expect(input).toHaveValue('Slide');
+  }
+
+  it.each(['Add a song…', 'Add a technique…'])('shows a message in the quick log (%s)', async placeholder => {
+    renderDashboard();
+    await screen.findByText(/no sessions yet/i);
+    await expectAddToFail(placeholder);
+  });
+
+  it('shows a message in the practice song picker', async () => {
+    renderDashboard();
+    await screen.findByText(/no sessions yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'Start Practice' }));
+    await expectAddToFail('Pick a song to see its tabs…');
+  });
+
+  it.each(['Add a song…', 'Add a technique…'])('shows a message in the end-session overlay (%s)', async placeholder => {
+    renderDashboard();
+    await screen.findByText(/no sessions yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'Start Practice' }));
+    await userEvent.click(screen.getByRole('button', { name: 'End Session' }));
+    const overlay = within(screen.getByRole('dialog'));
+    const input = overlay.getByPlaceholderText(placeholder);
+    await userEvent.type(input, 'Slide');
+    await userEvent.click(overlay.getByRole('option', { name: /add.*slide/i }));
+    expect(await overlay.findByRole('alert')).toHaveTextContent('offline');
+    expect(input).toHaveValue('Slide');
+  });
+});

@@ -145,3 +145,35 @@ describe('inline creation', () => {
     resolveCreate();
   });
 });
+
+describe('a failed add', () => {
+  async function failToAdd() {
+    const onCreate = vi.fn<() => Promise<void>>().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+    render(<LibraryPicker {...baseProps} onCreate={onCreate} />);
+    const input = screen.getByPlaceholderText('Add a song…');
+    await userEvent.type(input, 'Blackbird');
+    await userEvent.click(screen.getByRole('option', { name: /add.*blackbird/i }));
+    return { input, onCreate };
+  }
+
+  it('shows a message and keeps what was typed', async () => {
+    const { input } = await failToAdd();
+    expect(await screen.findByRole('alert')).toHaveTextContent(`Couldn't add "Blackbird": offline`);
+    expect(input).toHaveValue('Blackbird');
+  });
+
+  it('can be retried, which removes the message', async () => {
+    const { input, onCreate } = await failToAdd();
+    await userEvent.click(input);
+    await userEvent.click(screen.getByRole('option', { name: /add.*blackbird/i }));
+    expect(onCreate).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(input).toHaveValue('');
+  });
+
+  it('removes the message once the text changes', async () => {
+    const { input } = await failToAdd();
+    await userEvent.type(input, 's');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

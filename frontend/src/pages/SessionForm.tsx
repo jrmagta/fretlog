@@ -30,6 +30,7 @@ export default function SessionForm() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(isEditing);
   const [loadError, setLoadError] = useState('');
+  const [libraryError, setLibraryError] = useState('');
   const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
@@ -38,15 +39,22 @@ export default function SessionForm() {
   }, [id]);
 
   async function loadLibrary() {
-    const [songList, techList] = await Promise.all([
-      songsApi.list(),
-      techniquesApi.list(),
-    ]);
-    setSongs(songList);
-    setTechniques(techList);
+    setLibraryError('');
+    try {
+      const [songList, techList] = await Promise.all([
+        songsApi.list(),
+        techniquesApi.list(),
+      ]);
+      setSongs(songList);
+      setTechniques(techList);
+    } catch (err) {
+      setLibraryError((err as Error).message);
+    }
   }
 
   async function loadSession(sessionId: number) {
+    setLoading(true);
+    setLoadError('');
     try {
       const session = await sessionsApi.get(sessionId);
       setForm({
@@ -62,6 +70,11 @@ export default function SessionForm() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function retryFailedSession() {
+    loadSession(parseInt(id!));
+    if (libraryError) loadLibrary();
   }
 
   function toggleSong(songId: number) {
@@ -125,7 +138,8 @@ export default function SessionForm() {
   if (loadError) {
     return (
       <div className="form-loading">
-        <div role="alert">Couldn't load the session: {loadError}</div>
+        <div className="load-error save-error" role="alert">Couldn't load the session: {loadError}</div>
+        <button type="button" className="retry-btn" onClick={retryFailedSession}>Try again</button>
         <Link to="/" className="back-link">← Dashboard</Link>
       </div>
     );
@@ -168,6 +182,15 @@ export default function SessionForm() {
             />
           </div>
         </div>
+
+        {libraryError && (
+          <div>
+            <div className="load-error save-error" role="alert">
+              Couldn't load your songs and techniques: {libraryError}
+            </div>
+            <button type="button" className="retry-btn" onClick={loadLibrary}>Try again</button>
+          </div>
+        )}
 
         <LibraryPicker
           heading="Songs"

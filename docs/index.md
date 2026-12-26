@@ -44,11 +44,13 @@ Fretlog is then available to devices on your tailnet at `https://<machine>.<tail
 - Paginated list of all sessions
 - Expand a row to see songs, techniques, notes, and reference link inline
 - Edit or delete any session
+- If the session form cannot load the library or the session being edited, it says so and offers **Try again**; a session that did not load cannot be saved
 
 **Song & technique library**
 
 - Shared library used across all entry points
 - Inline add, edit, and delete
+- If adding from a song or technique picker fails, a message appears and the typed text is kept
 - Soft-delete: removing an item hides it from the library but preserves it in historical sessions
 
 **Albums and cover art**

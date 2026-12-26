@@ -231,3 +231,42 @@ describe('failures', () => {
     expect(screen.queryByRole('button', { name: /save changes/i })).not.toBeInTheDocument();
   });
 });
+
+describe('retrying a failed load', () => {
+  it('loads the session and saves it with its links', async () => {
+    vi.mocked(sessionsApi.get).mockRejectedValueOnce(new Error('offline'));
+    renderEdit();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await userEvent.click(await screen.findByRole('button', { name: /save changes/i }));
+
+    expect(sessionsApi.update).toHaveBeenCalledWith(5, expect.objectContaining({
+      duration_minutes: 45, notes: 'Good practice', song_ids: [1], technique_ids: [2],
+    }));
+  });
+
+  it('also reloads a library that failed along with the session', async () => {
+    vi.mocked(sessionsApi.get).mockRejectedValueOnce(new Error('offline'));
+    vi.mocked(songsApi.list).mockRejectedValueOnce(new Error('offline'));
+    renderEdit();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('button', { name: 'Remove Blackbird' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('retries only the library when the session loaded, keeping edits', async () => {
+    vi.mocked(songsApi.list).mockRejectedValueOnce(new Error('offline'));
+    renderEdit();
+    await screen.findByText('Edit Session');
+
+    await userEvent.clear(screen.getByLabelText(/notes/i));
+    await userEvent.type(screen.getByLabelText(/notes/i), 'Edited');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(screen.getByRole('button', { name: 'Remove Blackbird' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/notes/i)).toHaveValue('Edited');
+    expect(sessionsApi.get).toHaveBeenCalledTimes(1);
+  });
+});
