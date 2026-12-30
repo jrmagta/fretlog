@@ -5,6 +5,7 @@ await drive(async ({ page, shot, ok, visible, gone, pick }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start Practice' }).click();
   await visible(page.getByText('Practicing'));
+  await visible(page.locator('.timer-display', { hasText: /^00:0\d$/ }));
   ok('Start Practice starts the timer');
 
   const practice = page.getByRole('region', { name: 'Practice songs' });
@@ -13,11 +14,12 @@ await drive(async ({ page, shot, ok, visible, gone, pick }) => {
   await page.clock.fastForward('25:00');
   await visible(page.locator('.timer-display', { hasText: /^25:0\d$/ }));
   await shot('timer-running');
-  ok('a song can be added while the timer runs; timer reads 25:00');
+  ok('a song can be added while the timer runs; the timer shows 25 minutes');
 
   await page.reload();
   await visible(page.getByText('Practicing'));
   await visible(practice.getByRole('button', { name: 'Remove Little Wing' }));
+  await visible(page.locator('.timer-display', { hasText: /^25:\d\d$/ }));
   ok('a reload keeps the running practice and its song');
 
   await page.getByRole('button', { name: 'End Session' }).click();

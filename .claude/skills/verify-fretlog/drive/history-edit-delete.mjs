@@ -13,8 +13,10 @@ await drive(async ({ page, shot, ok, visible, gone, pick }) => {
   await page.getByRole('link', { name: 'View all sessions →' }).click();
   await visible(page.getByText('22 sessions'));
   await visible(page.getByText('1 / 2'));
+  assert.equal(await page.getByRole('article').count(), 20);
   await page.getByRole('button', { name: 'Next →' }).click();
   await visible(page.getByText('filler 21', { exact: true }));
+  assert.equal(await page.getByRole('article').count(), 2);
   await page.getByRole('button', { name: '← Prev' }).click();
   ok('history lists 22 sessions on 2 pages of 20');
 
@@ -58,6 +60,7 @@ await drive(async ({ page, shot, ok, visible, gone, pick }) => {
   await shot('deleted');
   assert.equal((await api(`/sessions/${target.id}`)).status, 404);
   assert.equal(sql(`SELECT count(*) FROM session_songs WHERE session_id = ${target.id}`), '0');
+  assert.equal(sql(`SELECT count(*) FROM session_techniques WHERE session_id = ${target.id}`), '0');
   assert.equal((await api('/songs')).body.length, 2);
   ok('Yes, delete removes the session and its links, not the songs');
 });

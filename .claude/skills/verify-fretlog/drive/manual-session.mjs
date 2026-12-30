@@ -35,6 +35,7 @@ await drive(async ({ page, shot, ok, visible, pick }) => {
      [today(1), 90, 'Full form entry', ['Blackbird'], ['Fingerpicking']]],
   );
   assert.equal((await api('/songs')).body.length, 1);
+  assert.equal((await api('/techniques')).body.length, 1);
   assert.equal((await api('/sessions', 'POST', { date: today() })).status, 400);
-  ok('API holds both, one shared song; a session without minutes is refused with 400');
+  ok('API holds both, one shared song and technique; a session without minutes is refused with 400');
 });

@@ -26,8 +26,11 @@ await drive(async ({ page, shot, ok, visible, gone, pick }) => {
   await page.getByRole('button', { name: /^Intro/ }).click();
   const viewer = page.getByRole('dialog', { name: 'Tab Song: Intro' });
   assert.equal(await viewer.locator('pre').textContent(), TAB);
+  const fontSize = () => viewer.locator('pre').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  const before = await fontSize();
   await viewer.getByRole('button', { name: 'Larger text' }).click();
-  assert.equal(await viewer.locator('pre').evaluate(el => el.style.fontSize), '16px');
+  const after = await fontSize();
+  assert.ok(after > before, `Larger text went from ${before}px to ${after}px`);
   await shot('viewer');
   await viewer.getByRole('button', { name: 'Close tab' }).click();
   await gone(viewer);

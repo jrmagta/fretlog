@@ -14,7 +14,7 @@
 ```
 ok  Log manually on the dashboard saves and lists the session
 ok  + New saves a past-dated session using library items
-ok  API holds both, one shared song; a session without minutes is refused with 400
+ok  API holds both, one shared song and technique; a session without minutes is refused with 400
 PASS
 ```
 

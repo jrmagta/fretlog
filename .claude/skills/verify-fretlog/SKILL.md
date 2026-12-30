@@ -22,8 +22,10 @@ the two iTunes features). Run every command from the repo root.
 Ready when it prints `ready: web http://localhost:<port> api …`, after both
 `/api/health` and the frontend's `/api` proxy answer. Migrations run when the backend
 starts. The first run installs Playwright and Chromium into `~/.cache/verify-fretlog`.
-`src/` is mounted into the containers; after changing `backend/src`, run `down` then
-`up` (the backend does not reload).
+`backend/src` and `frontend/src` are mounted into the containers, and edits there reload
+by themselves: the backend restarts, so wait for `/api/health` (or run `doctor`) before
+driving, and Vite serves the new frontend code. Run `down` then `up` only for what is not
+mounted, such as `package.json`, a `Dockerfile` or `vite.config.ts`.
 
 ## Doctor
 

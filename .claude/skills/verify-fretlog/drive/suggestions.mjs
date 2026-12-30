@@ -14,6 +14,10 @@ await drive(async ({ page, shot, ok, visible, gone }) => {
   const first = await picks.nth(0).getAttribute('aria-label');
   const second = await picks.nth(1).getAttribute('aria-label');
   assert.match(await picks.nth(0).innerText(), /Oasis is one of your favorite artists/);
+  for (const pick of await picks.all()) {
+    const reason = (await pick.locator('.suggestion-reason').textContent()).trim();
+    assert.ok(reason, `no reason on "${await pick.getAttribute('aria-label')}"`);
+  }
   await shot('suggestions');
   ok(`${count} suggestions, each with a reason; first is "${first}"`);
 
@@ -29,11 +33,11 @@ await drive(async ({ page, shot, ok, visible, gone }) => {
 
   await byName(second).getByRole('button', { name: 'Not for me' }).click();
   await gone(byName(second));
-  const { body } = await api('/suggestions/context');
-  assert.deepEqual(body.preferences, { artists: ['Oasis'], genres: ['Rock'] });
-  assert.equal(body.dismissed.length, 1);
   await page.reload();
   await picks.first().waitFor({ timeout: 45_000 });
+  const { body } = await api('/suggestions/context');
+  assert.deepEqual(body.preferences, { artists: ['Oasis'], genres: ['Rock'] });
+  assert.deepEqual(body.dismissed.map(s => `${s.title} by ${s.artist}`), [second]);
   assert.equal(await byName(first).count() + await byName(second).count(), 0);
   await shot('after-reload');
   ok('Not for me and the preferences survive a reload');

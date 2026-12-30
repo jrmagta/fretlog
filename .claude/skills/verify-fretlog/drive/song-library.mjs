@@ -31,7 +31,8 @@ await drive(async ({ page, shot, ok, visible, gone }) => {
   await edit.getByPlaceholder('https://…').fill('https://example.com/wonderwall');
   await edit.getByRole('button', { name: 'Save' }).click();
   await visible(row('Wonderwall (acoustic)').getByRole('link', { name: 'reference ↗' }));
-  assert.equal((await api(`/songs/${song.id}`)).body.title, 'Wonderwall (acoustic)');
+  const { body: renamed } = await api(`/songs/${song.id}`);
+  assert.deepEqual([renamed.title, renamed.reference_url], ['Wonderwall (acoustic)', 'https://example.com/wonderwall']);
   ok('Edit renames the song and sets its reference URL');
 
   const { body: session } = await api('/sessions', 'POST', { date: today(), duration_minutes: 5, song_ids: [song.id] });

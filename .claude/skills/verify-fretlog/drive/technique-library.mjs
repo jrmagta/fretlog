@@ -15,6 +15,7 @@ await drive(async ({ page, shot, ok, visible, gone }) => {
   }
   await visible(page.getByText('2 techniques'));
   await shot('added');
+  assert.match((await page.getByRole('article').allInnerTexts()).join('|'), /^Bends[^|]*\|Sweep picking[^|]*$/);
   assert.deepEqual((await api('/techniques')).body.map(t => [t.name, t.category]),
     [['Bends', 'Fretting'], ['Sweep picking', 'Picking']]);
   ok('two techniques added, listed by name');
@@ -33,6 +34,7 @@ await drive(async ({ page, shot, ok, visible, gone }) => {
   await page.getByRole('button', { name: 'Yes, delete' }).click();
   await gone(row('Unison bends'));
   await shot('deleted');
+  assert.deepEqual((await api('/techniques')).body.map(t => t.name), ['Sweep picking']);
   assert.equal(sql(`SELECT deleted_at IS NOT NULL FROM techniques WHERE id = ${bends.id}`), 't');
   assert.equal((await api(`/sessions/${session.id}`)).body.techniques[0].name, 'Unison bends');
   ok('Delete soft-deletes: gone from the library, still on the old session');

@@ -17,7 +17,7 @@ reloads, ends the session and adds a technique, notes and URL. Returns:
 
 ```
 ok  Start Practice starts the timer
-ok  a song can be added while the timer runs; timer reads 25:00
+ok  a song can be added while the timer runs; the timer shows 25 minutes
 ok  a reload keeps the running practice and its song
 ok  Save Session stores duration, date, song, technique, notes and URL
 ok  Discard saves nothing

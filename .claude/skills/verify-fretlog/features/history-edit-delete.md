@@ -24,7 +24,7 @@ PASS
 ```
 
 End state: the edited values read back from `GET /api/sessions/:id`; after delete it
-returns 404, has no `session_songs` rows, and both songs remain.
+returns 404, has no `session_songs` or `session_techniques` rows, and both songs remain.
 Screenshots: `expanded`, `edit-form`, `confirm-delete`, `deleted`.
 
 ## Gotchas
